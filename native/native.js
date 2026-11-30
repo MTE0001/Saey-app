@@ -54,6 +54,15 @@
         const cele = document.getElementById('cele');
         if (typeof sheetCtx !== 'undefined' && sheetCtx) { closeSheet(); return; }
         if (cele && !cele.hidden) { cele.hidden = true; return; }
+        // editing the profile (and the first-time setup screens) run through "onb",
+        // not a tab change, so they need the same reset the app's own "إلغاء" button
+        // uses: restore the held profile (a no-op for a brand-new sign-up, where
+        // there is none yet), drop the edit state, and land back on its starting tab.
+        if (typeof onb !== 'undefined' && onb) {
+          const fr = onb && onb.from;
+          if (typeof S !== 'undefined' && S._held) { S.profile = S._held; delete S._held; }
+          onb = null; tab = fr || 'plan'; render(); window.scrollTo(0, 0); return;
+        }
         if (typeof cat !== 'undefined' && cat >= 0) { cat = -1; render(); window.scrollTo(0, 0); return; }
         if (typeof tab !== 'undefined' && tab !== 'today') { tab = 'today'; cat = -1; render(); window.scrollTo(0, 0); return; }
       } catch (e) { /* fall through to minimizing */ }

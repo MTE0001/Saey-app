@@ -78,7 +78,7 @@ $('#sheetIn').addEventListener('click',e=>{
     if(b.dataset.rv==='finish'){
       const x0=xpTotal();const nw=Object.assign({pri:['','',''],done:[false,false,false]},S.weeks[rv.next]||{});nw.pri=rv.pri.slice();S.weeks[rv.next]=nw;persist('w-'+rv.next,nw);
       const cw=Object.assign({pri:['','',''],done:[false,false,false]},S.weeks[rv.wk]||{});cw.rev=TODAY;S.weeks[rv.wk]=cw;persist('w-'+rv.wk,cw);
-      closeSheet();const x1=xpTotal();toast('اكتملت المراجعة +'+un(x1-x0,'نقطة'));render();return}
+      closeSheet();const x1=xpTotal();toast('اكتملت المراجعة',null,null,'+'+un(x1-x0,'نقطة'));render();return}
     return}
   if(b.dataset.q!=null){const i=$('#numIn');const q=+b.dataset.q;i.value=ctx.h.add?((+i.value||0)+q):q;return}
   if(ctx.type==='info'){const s0=b.dataset.s;if(s0==='closeInfo'){closeSheet();return}

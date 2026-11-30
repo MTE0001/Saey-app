@@ -142,7 +142,8 @@ h2.slot{font-family:var(--display);font-weight:500;font-size:16px;margin:20px 0 
 .plus:active{transform:scale(.92)}
 .item.on .plus{background:var(--bg);color:var(--muted)}
 #toast{display:flex;align-items:center;gap:12px;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:25;background:var(--ink);color:var(--bg);padding:9px 20px;border-radius:99px;font-weight:600;font-size:14px;transition:opacity .3s,transform .3s;text-align:center}
-#toast .tpts{display:block;font-size:12px;font-weight:700;color:var(--gold);margin-top:1px}
+#toast span{white-space:nowrap}
+#toast .tpts{display:block;font-size:12px;font-weight:700;color:var(--gold);margin-top:1px;white-space:nowrap}
 #toast.hide{opacity:0;transform:translate(-50%,10px);pointer-events:none}
 #toast button{color:var(--gold);font-weight:700;padding:2px 4px}
 .tstreak{display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--c2);font-weight:600}

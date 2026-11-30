@@ -27,12 +27,23 @@ android {
             keyAlias 'saeydebug'
             keyPassword 'saeydebug'
         }
+        // The release (upload) key is never in the repo. The release workflow writes it
+        // from GitHub Secrets to a temp file and passes its path and password as env vars.
+        if (System.getenv('SAEY_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('SAEY_KEYSTORE'))
+                storePassword System.getenv('SAEY_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SAEY_KEY_ALIAS') ?: 'saey'
+                keyPassword System.getenv('SAEY_KEYSTORE_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
+            if (System.getenv('SAEY_KEYSTORE')) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

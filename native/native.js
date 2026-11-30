@@ -42,6 +42,21 @@
   window.claude.use = async name => (name === 'downloads' ? downloads : previous ? previous(name) : null);
   document.documentElement.classList.add('native-app');
 
+  // Automatic usage report. USAGE_URL is the Google Apps Script web app that receives it (see analytics/README.md).
+  // While it is empty, window.saeyNative is not defined, so the app never asks and never sends.
+  // The request goes through Capacitor's native HTTP (no browser CORS rules) as plain text, which Apps Script
+  // reads from e.postData.contents. The web app decides when to send and only sends after the user agreed.
+  const USAGE_URL = '';
+  const Http = C.Plugins.CapacitorHttp;
+  if (USAGE_URL && Http) {
+    window.saeyNative = {
+      async sendUsage(body) {
+        const r = await Http.request({ method: 'POST', url: USAGE_URL, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body });
+        return !!r && r.status >= 200 && r.status < 400;
+      }
+    };
+  }
+
   // Android hardware/gesture back button: step back inside the app (close a popup,
   // leave a track's detail view, return to the "اليوم" tab) before it ever minimizes
   // the app. This listener is registered immediately, but its body only runs later

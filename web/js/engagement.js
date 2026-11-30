@@ -163,7 +163,7 @@ function funSync(){const p=P();if(!p)return;let q=null;const set=(k,v)=>{q=q||Ob
   if(!p.ms)set('ms',msEarned().reduce((a,k)=>(a[k]=TODAY,a),{}));
   if(p.seenOpen!==TODAY&&openShown===TODAY&&(tab!=='today'||cat>=0))set('seenOpen',TODAY);
   if(p.tasks&&p.tasks.length){const l=tdPurge(p.tasks);if(l.length!==p.tasks.length)set('tasks',l)}
-  if(q)setProfile(q);tdBadge();tdFab();uDay()}
+  if(q)setProfile(q);tdBadge();tdFab();uDay();if(typeof uAuto==='function')uAuto()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fun]');if(!b||!inApp())return;const f=b.dataset.fun;
   if(f==='openOk'){setProfile(Object.assign({},P(),{seenOpen:TODAY}));render();return}
   if(f==='chal'){if(cur!==TODAY&&!editable(cur))return;const c=chalOf(cur),on=!!V(cur,'_ch');watch(c[0],()=>setDay(cur,'_ch',!on));return}

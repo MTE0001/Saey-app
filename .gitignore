@@ -2,6 +2,8 @@ node_modules/
 www/
 *.keystore
 *.jks
+# the one exception: a fixed, non-sensitive test-only key so debug builds keep one signature
+!android/keystores/debug.keystore
 android/app/build/
 android/build/
 android/.gradle/

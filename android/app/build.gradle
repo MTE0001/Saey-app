@@ -16,7 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // A fixed debug-signing key, checked into the repo on purpose: this is a test-only key
+    // (not the production release key), and every build must share it so a new debug APK
+    // can install as an update over whatever debug build a tester already has, instead of
+    // requiring them to uninstall the app before every single test build.
+    signingConfigs {
+        debug {
+            storeFile file('../keystores/debug.keystore')
+            storePassword 'saeydebug'
+            keyAlias 'saeydebug'
+            keyPassword 'saeydebug'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

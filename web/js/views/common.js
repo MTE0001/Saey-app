@@ -1,5 +1,5 @@
 // the version shown at the bottom of the profile page; raise it with every published change
-const APP_VER='1.3.6';
+const APP_VER='1.3.7';
 // views/common.js: DOM helpers ($, esc), the landing page and the onboarding steps.
 // All user text is passed through esc() before it reaches innerHTML.
 // ---------- ui helpers ----------

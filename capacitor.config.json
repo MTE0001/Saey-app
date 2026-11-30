@@ -1,0 +1,11 @@
+{
+  "appId": "com.mtinfotech.saey",
+  "appName": "سعي",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}

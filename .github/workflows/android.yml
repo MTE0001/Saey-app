@@ -1,0 +1,44 @@
+# Builds the Android app on GitHub's servers every time the code changes on main.
+# The result (an APK you can install on an Android phone to test) is attached to the run as an artifact.
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js (for Capacitor and the web build)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21 (needed by the Android build tools)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the web files and copy them into the Android project
+        run: npm run sync:android
+
+      - name: Build the test APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Attach the APK to this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: saey-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

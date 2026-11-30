@@ -1,0 +1,35 @@
+# Checks that the iPhone app builds, on a Mac server at GitHub.
+# Runs only when started by hand (Actions tab > iOS build > Run workflow), because Mac minutes
+# count ten times against the free monthly allowance of a private repository.
+# It builds for the iPhone simulator with no signing; a signed build for the App Store comes
+# after the Apple Developer account exists.
+name: iOS build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the web files and copy them into the iOS project
+        run: npm run sync:ios
+
+      - name: Build for the iPhone simulator (no signing)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40

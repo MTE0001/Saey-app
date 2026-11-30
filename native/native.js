@@ -9,7 +9,7 @@
 (() => {
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
-  const { Filesystem, Share } = C.Plugins;
+  const { Filesystem, Share, App } = C.Plugins;
 
   const toBase64 = async data => {
     if (typeof data === 'string') {
@@ -41,4 +41,23 @@
   const previous = window.claude.use;
   window.claude.use = async name => (name === 'downloads' ? downloads : previous ? previous(name) : null);
   document.documentElement.classList.add('native-app');
+
+  // Android hardware/gesture back button: step back inside the app (close a popup,
+  // leave a track's detail view, return to the "اليوم" tab) before it ever minimizes
+  // the app. This listener is registered immediately, but its body only runs later
+  // (when the user actually presses back), by which point the app's own script tags
+  // (state.js, sheets.js, render.js...) have already run and defined the globals
+  // below in the shared top-level scope of this page's classic scripts.
+  if (App && App.addListener) {
+    App.addListener('backButton', () => {
+      try {
+        const cele = document.getElementById('cele');
+        if (typeof sheetCtx !== 'undefined' && sheetCtx) { closeSheet(); return; }
+        if (cele && !cele.hidden) { cele.hidden = true; return; }
+        if (typeof cat !== 'undefined' && cat >= 0) { cat = -1; render(); window.scrollTo(0, 0); return; }
+        if (typeof tab !== 'undefined' && tab !== 'today') { tab = 'today'; cat = -1; render(); window.scrollTo(0, 0); return; }
+      } catch (e) { /* fall through to minimizing */ }
+      App.minimizeApp();
+    });
+  }
 })();

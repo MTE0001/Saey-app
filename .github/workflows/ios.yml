@@ -1,8 +1,8 @@
-# Checks that the iPhone app builds, on a Mac server at GitHub.
-# Runs only when started by hand (Actions tab > iOS build > Run workflow), because Mac minutes
-# count ten times against the free monthly allowance of a private repository.
-# It builds for the iPhone simulator with no signing; a signed build for the App Store comes
-# after the Apple Developer account exists.
+# Checks that the iPhone app builds and actually starts, on a Mac server at GitHub.
+# Runs only when started by hand (Actions tab > iOS build > Run workflow).
+# It builds for the iPhone simulator with no signing, opens it on a simulated iPhone, and attaches
+# screenshots of the first screens. A signed build for the App Store comes after the Apple Developer
+# account exists.
 name: iOS build
 
 on:
@@ -30,6 +30,35 @@ jobs:
       - name: Build for the iPhone simulator (no signing)
         working-directory: ios/App
         run: |
+          set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -40
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -40
+
+      - name: Start the app on a simulated iPhone and take screenshots
+        run: |
+          set -e
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; ids=[x['udid'] for r,v in d.items() if 'iOS' in r for x in v if x['name'].startswith('iPhone') and 'Pro' not in x['name'] and 'Plus' not in x['name']]; print(ids[-1] if ids else '')")
+          [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE "[0-9A-F-]{36}")
+          echo "Device: $DEV"; xcrun simctl list devices | grep "$DEV"
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          xcrun simctl io "$DEV" screenshot shots/0-home-screen.png
+          xcrun simctl launch "$DEV" com.mtinfotech.saey
+          sleep 6;  xcrun simctl io "$DEV" screenshot shots/1-after-6s.png
+          sleep 12; xcrun simctl io "$DEV" screenshot shots/2-after-18s.png
+          xcrun simctl ui "$DEV" appearance dark
+          sleep 3;  xcrun simctl io "$DEV" screenshot shots/3-dark.png
+          ls -la shots
+
+      - name: Attach the screenshots to this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saey-ios-simulator-screenshots
+          path: shots/
+          if-no-files-found: ignore

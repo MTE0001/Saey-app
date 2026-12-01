@@ -46,7 +46,7 @@
   // While it is empty, window.saeyNative is not defined, so the app never asks and never sends.
   // The request goes through Capacitor's native HTTP (no browser CORS rules) as plain text, which Apps Script
   // reads from e.postData.contents. The web app decides when to send and only sends after the user agreed.
-  const USAGE_URL = '';
+  const USAGE_URL = 'https://script.google.com/macros/s/AKfycbyiURNqpkRNyPC-iKJVR7DOKQaYNdF1os7EqlrWFhMiLO8nSEkyqZGzA3j1aO0h4ij7Ng/exec';
   const Http = C.Plugins.CapacitorHttp;
   if (USAGE_URL && Http) {
     window.saeyNative = {

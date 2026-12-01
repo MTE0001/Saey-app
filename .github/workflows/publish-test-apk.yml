@@ -1,0 +1,54 @@
+# Publishes a test APK that anyone can download without a GitHub account, at a link that never changes:
+#   https://github.com/MTE0001/Saey-app/releases/latest/download/saey.apk
+# Runs only when started by hand (Actions -> Publish test APK -> Run workflow).
+# The APK is the debug build, signed with the fixed test key in android/keystores, so each new one installs
+# as an update over the previous one. It is not the Google Play build (that one is the signed .aab).
+name: Publish test APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the web files and copy them into the Android project
+        run: npm run sync:android
+
+      - name: Build the test APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Publish it as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -oE 'versionName "[^"]+"' android/app/build.gradle | cut -d'"' -f2)
+          TAG="v${VER}-test.${GITHUB_RUN_NUMBER}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk saey.apk
+          cp saey.apk "saey-${VER}.apk"
+          gh release create "$TAG" saey.apk "saey-${VER}.apk" --latest \
+            --title "سعي ${VER} (نسخة تجريبية)" \
+            --notes "نسخة تجريبية من «سعي» لأندرويد. التحميل: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/saey.apk — عند التثبيت اسمح لمتصفحك بتثبيت التطبيقات من مصادر غير معروفة. كل نسخة جديدة تُثبَّت فوق السابقة دون فقدان البيانات."
+          echo "Published $TAG"

@@ -36,7 +36,7 @@ function sfxWatch(rec,x0,x1,d0,d1,lvl,grow){
   if(x1<x0||(x1===x0&&grow<0)){sfx('undo');return}
   if(x1>x0||grow>0){const pr=rec.find(r=>r.id==='f1'),nv=V(cur,'f1');
     if(pr){const ov=Array.isArray(pr.v)?pr.v:[];const i=Array.isArray(nv)?nv.findIndex((x,j)=>x&&x!==ov[j]):-1;sfx(i>=0&&prDec(nv[i]).j?'jamaah':'pray')}
-    else if(rec.some(r=>HB[r.id]&&HB[r.id].o))sfx('bonus');else sfx('tap')}
+    else if(rec.some(r=>HB[r.id]&&isOpt(HB[r.id],cur)))sfx('bonus');else sfx('tap')}
   if(!d0&&d1)sfx('day',140);else if(lvl)sfx('cat',120)}
 function sfxSeg(){const v=sfxPref();return '<div class="field"><label>الأصوات</label><div class="seg" role="radiogroup" aria-label="الأصوات">'+[['all','الكل'],['ach','الإنجازات فقط'],['off','بلا صوت']].map(([k,t])=>'<button role="radio" data-sfx-set="'+k+'" aria-checked="'+(v===k)+'">'+t+'</button>').join('')+'</div><span class="small muted">«الإنجازات فقط» يصدر صوتًا عند اكتمال المسار أو اليوم، دون أصوات النقرات.</span></div>'}
 function snapT(o,p){const till=(p.start&&o.start&&p.start!==o.start)?addDays(p.start,-1):addDays(TODAY,-1);const PL0={off:Object.assign({},o.off||{}),trOff:Object.assign({},o.trOff||{}),pts:Object.assign({},o.pts||{})};const H=(o.tHist||[]).map(e=>e.off?e:Object.assign({},e,PL0));if(H.some(e=>e.till>=till)){p.tHist=H;return}const t={};Object.values(HB).forEach(h=>{if(h.k!=='multi'){try{t[h.id]=tgtNow(h)}catch(e){}}});H.push(Object.assign({till,t,th:(o.dayTh?+o.dayTh:80)},PL0));p.tHist=H}

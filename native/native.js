@@ -92,6 +92,72 @@
     };
   }
 
+  // Backup to the user's own Google Drive (1.5.0). The file lives in Drive's hidden app folder (appDataFolder):
+  // only this app can see it, it does not appear in the user's Drive file list, and it never passes through any
+  // server of ours. Permission asked: drive.appdata only (Google rates it non-sensitive), not the user's other files.
+  // Sign-in uses the SocialLogin plugin (Google's Credential Manager on Android). The Drive calls are plain fetch
+  // requests to googleapis.com, which accepts browser requests with a bearer token.
+  // While GOOGLE_WEB_CLIENT_ID is empty, saeyNative.gdrive is not defined and the app shows nothing about it.
+  // iOS also needs GOOGLE_IOS_CLIENT_ID and its reversed form as a URL scheme in Info.plist.
+  const GOOGLE_WEB_CLIENT_ID = '';
+  const GOOGLE_IOS_CLIENT_ID = '';
+  const SL = C.Plugins.SocialLogin, PLAT = C.getPlatform();
+  if (SL && GOOGLE_WEB_CLIENT_ID && (PLAT === 'android' || GOOGLE_IOS_CLIENT_ID)) {
+    const SCOPE = 'https://www.googleapis.com/auth/drive.appdata', NAME = 'saey-backup.json', API = 'https://www.googleapis.com';
+    let ready = null, tok = null;
+    const init = () => ready || (ready = SL.initialize({ google: Object.assign({ webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' },
+      GOOGLE_IOS_CLIENT_ID ? { iOSClientId: GOOGLE_IOS_CLIENT_ID, iOSServerClientId: GOOGLE_WEB_CLIENT_ID } : {}) }).catch(e => { ready = null; throw e; }));
+    // silent: reuse the account already chosen, without the account picker (used by the daily automatic backup)
+    const login = async silent => {
+      await init();
+      const r = await SL.login({ provider: 'google', options: Object.assign({ scopes: [SCOPE] }, silent ? { filterByAuthorizedAccounts: true, autoSelectEnabled: true } : { forcePrompt: true }) });
+      const g = (r && r.result) || {};
+      tok = (g.accessToken && g.accessToken.token) || null;
+      if (!tok) throw new Error('no-token');
+      return { email: (g.profile && g.profile.email) || '' };
+    };
+    const token = async () => {
+      if (tok) return tok;
+      await init();
+      try { const a = await SL.getAuthorizationCode({ provider: 'google' }); if (a && a.accessToken) { tok = a.accessToken; return tok; } } catch (e) {}
+      await login(true);
+      return tok;
+    };
+    // one Drive request; on an expired token, get a fresh one once and retry
+    const call = async (path, opt, again) => {
+      const t = await token();
+      const r = await fetch(API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + t }, (opt && opt.headers) || {}) }));
+      if (r.status === 401 && !again) { tok = null; return call(path, opt, true); }
+      if (!r.ok) { const e = new Error('drive ' + r.status); e.status = r.status; throw e; }
+      return r;
+    };
+    const find = async () => {
+      const q = encodeURIComponent("name='" + NAME + "' and trashed=false");
+      const d = await (await call('/drive/v3/files?spaces=appDataFolder&orderBy=modifiedTime%20desc&fields=files(id,modifiedTime,size)&q=' + q)).json();
+      return (d.files || [])[0] || null;
+    };
+    window.saeyNative.gdrive = {
+      async signIn() { return login(false); },
+      async signOut() { tok = null; try { await init(); await SL.logout({ provider: 'google' }); } catch (e) {} return true; },
+      // date of the copy in Drive, or null when there is none
+      async info() { const f = await find(); return f ? { modified: f.modifiedTime, size: +f.size || 0 } : null; },
+      async save(text) {
+        const f = await find();
+        if (f) {
+          const r = await call('/upload/drive/v3/files/' + f.id + '?uploadType=media&fields=modifiedTime', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
+          return { modified: (await r.json()).modifiedTime };
+        }
+        const b = 'saey' + Date.now();
+        const body = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: NAME, parents: ['appDataFolder'] }) +
+          '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + text + '\r\n--' + b + '--';
+        const r = await call('/upload/drive/v3/files?uploadType=multipart&fields=modifiedTime', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+        return { modified: (await r.json()).modifiedTime };
+      },
+      async load() { const f = await find(); if (!f) return null; return (await call('/drive/v3/files/' + f.id + '?alt=media')).text(); },
+      async remove() { const f = await find(); if (f) await call('/drive/v3/files/' + f.id, { method: 'DELETE' }); return true; }
+    };
+  }
+
   // Android hardware/gesture back button: step back inside the app (close a popup,
   // leave a track's detail view, return to the "اليوم" tab) before it ever minimizes
   // the app. This listener is registered immediately, but its body only runs later

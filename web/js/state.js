@@ -21,7 +21,10 @@ const isWork=k=>{const p=P();return !!(p&&p.work||[]).includes(parse(k).getDay()
 // an item with a start date (since) does not exist before it; one with optTill was optional up to that day and core after it
 const live=(h,k)=>!h.since||k>=h.since;
 const sched=(h,k)=>live(h,k)&&(h.days==='all'||(h.days==='work')===isWork(k));
-const isOpt=(h,k)=>!!h.o||(!!h.optTill&&(k||TODAY)<=h.optTill);
+// teens: the TEEN_OPT items are optional from the day after this change (or from the first day, for anyone who starts later)
+const teenLite=k=>{if(variant!=='m')return false;const p=P(),f=(p&&(p.first||p.start))||TODAY;return (k||TODAY)>=(f>='2026-12-02'?f:'2026-12-03')};
+const oBase=h=>!!h.o||(variant==='m'&&TEEN_OPT.includes(h.id));
+const isOpt=(h,k)=>!!h.o||(!!h.optTill&&(k||TODAY)<=h.optTill)||(TEEN_OPT.includes(h.id)&&teenLite(k));
 const reqDays=(h,days)=>days.filter(d=>sched(h,d)&&!isOpt(h,d));
 const V=(k,id)=>S.days[k]&&S.days[k].v?S.days[k].v[id]:undefined;
 const N=(k,id)=>S.days[k]&&S.days[k].n?S.days[k].n[id]:undefined;
@@ -47,7 +50,7 @@ function catWeek(ti,k){
   return l.every(h=>{const c=cnt(h,days);if(h.k==='wk')return c>=per(h);if(h.per)return c>=h.per;const rd=reqDays(h,days);return cnt(h,rd)>=Math.round(rd.length*0.85)});
 }
 function catMonth(ti){
-  if(!trOn(ti))return null;const c=cycle();const hs=HL().filter(h=>h.tr===ti&&!h.o);if(!hs.length&&!PL().some(p=>p.tr===ti))return null;
+  if(!trOn(ti))return null;const c=cycle();const hs=HL().filter(h=>h.tr===ti&&!oBase(h));if(!hs.length&&!PL().some(p=>p.tr===ti))return null;
   return hs.every(h=>h.k==='sv'?saveMet():cnt(h,isDaily(h)?reqDays(h,c.days):c.days)>=monthTarget(h))&&PL().filter(p=>p.tr===ti).every(projDone);
 }
 function catLevels(ti,k){return{d:catDay(ti,k),w:catWeek(ti,k),m:catMonth(ti)}}
@@ -152,8 +155,10 @@ let undoRec=null;
 function toast(t,undo,ms,pts){const el=$('#toast');undoRec=undo||null;el.innerHTML='<span>'+esc(t)+(pts?'<span class="tpts">'+esc(pts)+'</span>':'')+'</span>'+(undo?'<button id="undoBtn">تراجع</button>':'');el.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>{el.classList.add('hide');undoRec=null},undo?4500:(ms||1400))}
 document.getElementById('toast').addEventListener('click',e=>{if(e.target.id!=='undoBtn'){clearTimeout(toastT);$('#toast').classList.add('hide');undoRec=null}});
 document.addEventListener('click',e=>{if(e.target.id==='undoBtn'&&undoRec){const r=undoRec;undoRec=null;setDay.force=true;r.slice().reverse().forEach(x=>setDay(x.k,x.id,x.v,x.n));setDay.force=false;$('#toast').classList.add('hide');sfx('undo');toast('تم التراجع')}});
+// the backup file: the same content for a downloaded file and for the Google Drive copy
+const backupJSON=sp=>JSON.stringify({app:'growth-plan',version:1,exported:new Date().toISOString(),profile:Object.assign({},S.profile,{reg:undefined}),days:S.days,weeks:S.weeks,proj:S.proj},null,sp);
 async function exportData(){
-  const data=JSON.stringify({app:'growth-plan',version:1,exported:new Date().toISOString(),profile:Object.assign({},S.profile,{reg:undefined}),days:S.days,weeks:S.weeks,proj:S.proj},null,1);
+  const data=backupJSON(1);
   const name='growth-plan-backup-'+TODAY+'.json';
   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('تم تنزيل النسخة')}catch(e){toast('تعذر التنزيل على هذا الجهاز')}return}await dl.save({filename:name,data});toast('تم تنزيل النسخة')}
   catch(err){toast(err&&err.code==='declined'?'أُلغي التنزيل':'تعذّر التنزيل. حاول مرة أخرى.')}
@@ -173,14 +178,19 @@ function backupOk(d){
   if(p.tasks!=null&&!Array.isArray(p.tasks))return false;
   return true;
 }
+// replaces everything on the device with a checked backup in one step; false (and nothing changed) if it fails
+function applyBackup(d,msg){
+  if(!backupOk(d))return false;
+  const old=S;
+  S={profile:Object.assign({},d.profile,{reg:undefined,saveAsk:Math.max(d.profile.saveAsk||0,7)}),days:d.days,weeks:d.weeks||{},proj:d.proj||{}};
+  try{render()}catch(e){S=old;render();toast('تعذّرت قراءة هذه النسخة، وبقيت بياناتك كما هي');return false}
+  lsSave();toast(msg||'تمت استعادة البيانات');return true;
+}
 function importData(file){
   const r=new FileReader();
   r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(e){d=null}
     if(!backupOk(d)){toast('هذا الملف ليس نسخة احتياطية من «سعي». اختر ملفًا آخر');return}
-    const old=S;
-    S={profile:Object.assign({},d.profile,{reg:undefined,saveAsk:Math.max(d.profile.saveAsk||0,7)}),days:d.days,weeks:d.weeks||{},proj:d.proj||{}};
-    try{render()}catch(e){S=old;render();toast('تعذّرت قراءة هذه النسخة، وبقيت بياناتك كما هي');return}
-    lsSave();toast('تمت استعادة البيانات')};
+    applyBackup(d)};
   r.onerror=()=>toast('تعذّرت قراءة الملف. حاول مرة أخرى.');
   r.readAsText(file);
 }

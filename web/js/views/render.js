@@ -90,6 +90,26 @@ function fitHub(){
   for(let i=0;i<L.length&&bottom()>limit();i++){v.classList.add(L[i]);if(i===1)document.body.classList.add('hubfit4')}
 }
 addEventListener('resize',()=>{clearTimeout(fitHub.t);fitHub.t=setTimeout(fitHub,120)});
+// 1.5.0: as the day list scrolls up, the flower shrinks and fades a little; once it has left the screen, a small
+// pill under the header keeps the day's ring and percent in view, and a tap on it scrolls back to the flower.
+// Only a transform changes, never the layout, so the page never jumps while scrolling.
+function mhUpd(){
+  const b=$('#miniHub'),s=document.querySelector('#view .star.lotus');
+  if(!b)return;
+  if(!s||!(inApp()&&tab==='today'&&cat<0)){b.hidden=true;return}
+  const h=$('header.top').getBoundingClientRect().bottom,r=s.getBoundingClientRect();
+  if(!r.height){b.hidden=true;return}
+  const gone=r.height?Math.min(1,Math.max(0,(h-r.top)/r.height)):0;
+  if(!vRM()){s.style.transformOrigin='50% 100%';s.style.transform=gone?'scale('+(1-.25*gone).toFixed(3)+')':'';s.style.opacity=gone?(1-.55*gone).toFixed(3):''}
+  const show=r.bottom<h+20;
+  if(show){const c=s.querySelector('.core .ring'),n=s.querySelector('.core .num'),m=s.querySelector('.core .cmsg');
+    const sig=(n?n.textContent:'')+'|'+(m?m.textContent:'')+'|'+(c?c.innerHTML.length:0);
+    if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=(c?'<span class="mh-r">'+c.querySelector('svg').outerHTML+'</span>':'')+'<b class="num">'+(n?n.textContent:'')+'</b>'+(m&&m.textContent?'<span class="mh-m">'+esc(m.textContent)+'</span>':'')}}
+  if(b.hidden===show)b.hidden=!show;
+}
+addEventListener('scroll',()=>{if(mhUpd.f)return;mhUpd.f=requestAnimationFrame(()=>{mhUpd.f=0;mhUpd()})},{passive:true});
+$('#miniHub').addEventListener('click',()=>{try{window.scrollTo({top:0,behavior:vRM()?'auto':'smooth'})}catch(e){window.scrollTo(0,0)}});
+
 try{document.fonts&&document.fonts.ready.then(()=>fitHub())}catch(e){}
 function render(){
   if(S.profile&&S.profile.reg){const q=Object.assign({},S.profile);delete q.reg;setProfile(q)}
@@ -99,5 +119,5 @@ function render(){
   if(!inApp()){$('#view').innerHTML=onb?viewOnboard():viewLanding();return}
   $('#view').innerHTML=tab==='today'?viewToday():tab==='week'?viewWeek():tab==='todo'?viewTodo():tab==='tasks'?viewTasks():tab==='progress'?viewProgress():tab==='profile'?viewProfile():viewPlan();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
-  updBell();fitHub();maybeTour();maybePrompt();
+  updBell();fitHub();mhUpd();maybeTour();maybePrompt();
 }

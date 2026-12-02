@@ -1,5 +1,5 @@
 // the version shown at the bottom of the profile page; raise it with every published change
-const APP_VER='1.4.2';
+const APP_VER='1.5.0';
 // views/common.js: DOM helpers ($, esc), the landing page and the onboarding steps.
 // All user text is passed through esc() before it reaches innerHTML.
 // ---------- ui helpers ----------
@@ -38,14 +38,14 @@ function header(){
 function viewLanding(){
   const badges=[0,1,2,3,4,5,6,7].map(i=>badge(i,1)).join('');
   return '<div class="land"><div class="langtop"><button class="chip" data-lang-set="'+(LANG==='en'?'ar':'en')+'" lang="'+(LANG==='en'?'ar':'en')+'">'+icon('globe')+(LANG==='en'?'العربية':'English')+'</button></div>'+'<div class="iart lab lgrow">'+lotusArt()+BASE.tracks.map((t,i)=>'<span class="tl" style="--a:'+(-i*45)+'deg;--i:'+i+';color:var(--c'+i+')">'+SHORT[i]+'</span>').join('')+'</div>'+'<h1 class="ltitle">سعي</h1><p class="slogan" dir="rtl" lang="ar">﴿وَأَنَّ سَعْيَهُۥ سَوْفَ يُرَىٰ﴾</p><p class="slogtr">“And that his striving will be seen” (53:40)</p><p class="lsub">لكل مسار في حياتك بتلة، تمتلئ بلونه كلما خطوت فيه. خطوة صغيرة كل يوم.</p>'+
-   '<div class="card"><button class="btn full" data-act="start">ابدأ</button><label class="btn ghost full" for="impLand" style="cursor:pointer;text-align:center">استعادة نسخة احتياطية</label><input id="impLand" type="file" accept=".json,application/json" hidden>'+
+   '<div class="card"><button class="btn full" data-act="start">ابدأ</button><label class="btn ghost full" for="impLand" style="cursor:pointer;text-align:center">استعادة نسخة احتياطية</label><input id="impLand" type="file" accept=".json,application/json" hidden>'+(typeof gdCan==='function'&&gdCan()?'<button class="btn ghost full" data-fun="gdLand">'+L('استعادة من Google Drive','Restore from Google Drive')+'</button>':'')+
    ''+'</div></div>';
 }
 // ---------- onboarding ----------
 function onbFrom(p){return{reg:null,step:1,nick:p.nick||'',sex:p.sex,age:p.age,work:p.work.slice(),targets:Object.assign({},p.targets||{}),off:Object.assign({},p.off||{}),cfg:Object.assign({},p.cfg||{}),sel:JSON.parse(JSON.stringify(p.sel||{})),trOff:Object.assign({},p.trOff||{}),xoff:Object.assign({},p.xoff||{}),pts:Object.assign({},p.pts||{}),offFor:isMinorAge(p.age)}}
 function tgtFor(h,p,t){const o=t[h.id];return o!=null?o:(h.tgt?h.tgt(p):h.tgtW?h.tgtW(p):h.per)}
 // '' when the track has a core daily item (not a limit that only counts once logged) for both work days and days off; otherwise the uncovered day type
-function coverGap(ti,off,work){const ty=[];if(work.length)ty.push('work');if(work.length<7)ty.push('off');return ty.find(t=>!HABITS.some(h=>h.tr===ti&&!off[h.id]&&isDaily(h)&&!h.o&&!(h.k==='num'&&h.dir==='max')&&(h.days==='all'||h.days===t)))||''}
+function coverGap(ti,off,work){const ty=[];if(work.length)ty.push('work');if(work.length<7)ty.push('off');return ty.find(t=>!HABITS.some(h=>h.tr===ti&&!off[h.id]&&isDaily(h)&&!oBase(h)&&!(h.k==='num'&&h.dir==='max')&&(h.days==='all'||h.days===t)))||''}
 function freqTxt(h){const d=h.days==='all'?'يومي':h.days==='work'?'يومي · أيام '+WORK():'يومي · في العطلة';if(h.k==='sv')return 'شهري · ميزانية المصروف';if(h.k==='wk')return 'أسبوعي';if(h.k==='mo')return 'شهري';return d}
 function trackField(){
   const tr=onb.trOff||(onb.trOff={});const m=isMinorAge(onb.age);

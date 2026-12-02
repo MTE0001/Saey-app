@@ -1195,3 +1195,17 @@ nav.tabs button{position:relative}
 body.en .tddate .navbtn{transform:scaleX(-1)}
 
 .appver{text-align:center;margin:18px 0 6px;opacity:.8}
+
+/* 1.5.0: the pill that stands in for the flower once it scrolls away */
+.minihub{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:4px 14px 4px 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(13,19,48,.16);font:inherit;cursor:pointer;animation:mhIn .18s ease-out}
+.minihub[hidden]{display:none}
+.minihub .mh-r{width:34px;height:34px;flex:none}.minihub .mh-r svg{width:100%;height:100%}
+.minihub b{font-weight:700;font-size:15px}
+.minihub .mh-m{font-family:var(--display);font-weight:700;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes mhIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.minihub{animation:none}}
+
+/* 1.5.0: Google Drive backup inside the backup card */
+.gdseg{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.gdseg .pill{font-size:11px;vertical-align:middle}
+.gdseg .btn{align-self:flex-start}.gdseg .row .btn{align-self:auto}

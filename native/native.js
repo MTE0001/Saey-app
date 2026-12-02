@@ -43,16 +43,51 @@
   document.documentElement.classList.add('native-app');
 
   // Automatic usage report. USAGE_URL is the Google Apps Script web app that receives it (see analytics/README.md).
-  // While it is empty, window.saeyNative is not defined, so the app never asks and never sends.
+  // While it is empty, sendUsage is not defined, so the app never asks and never sends.
   // The request goes through Capacitor's native HTTP (no browser CORS rules) as plain text, which Apps Script
   // reads from e.postData.contents. The web app decides when to send and only sends after the user agreed.
   const USAGE_URL = 'https://script.google.com/macros/s/AKfycbyiURNqpkRNyPC-iKJVR7DOKQaYNdF1os7EqlrWFhMiLO8nSEkyqZGzA3j1aO0h4ij7Ng/exec';
   const Http = C.Plugins.CapacitorHttp;
+  window.saeyNative = window.saeyNative || {};
   if (USAGE_URL && Http) {
-    window.saeyNative = {
+    Object.assign(window.saeyNative, {
       async sendUsage(body) {
         const r = await Http.request({ method: 'POST', url: USAGE_URL, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, data: body });
         return !!r && r.status >= 200 && r.status < 400;
+      }
+    });
+  }
+
+
+  // Phone notifications for prayer times and task reminders. The web app (js/notify.js) builds the list and asks
+  // for permission only after the user chooses to turn reminders on; this just hands it to the OS scheduler.
+  // Each call replaces every pending Saey notification, so the list on the phone always matches the app.
+  const LN = C.Plugins.LocalNotifications;
+  if (LN) {
+    let channelReady = false;
+    const channel = async () => {
+      if (channelReady || C.getPlatform() !== 'android') return;
+      try { await LN.createChannel({ id: 'saey', name: 'سعي', description: 'Prayer times and task reminders', importance: 4, visibility: 1 }); } catch (e) {}
+      channelReady = true;
+    };
+    window.saeyNative.notify = {
+      async ask() {
+        let p = await LN.checkPermissions();
+        if (p.display !== 'granted') p = await LN.requestPermissions();
+        return p.display === 'granted';
+      },
+      async set(list) {
+        const pending = await LN.getPending();
+        if (pending.notifications.length) await LN.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+        if (!list.length) return true;
+        if ((await LN.checkPermissions()).display !== 'granted') return false;
+        await channel();
+        await LN.schedule({ notifications: list.map(n => ({
+          id: n.id, title: n.title, body: n.body, channelId: 'saey',
+          schedule: { at: new Date(n.at), allowWhileIdle: true },
+          smallIcon: 'ic_stat_saey', iconColor: '#2747B0'
+        })) });
+        return true;
       }
     };
   }

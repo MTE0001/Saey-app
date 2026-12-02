@@ -80,7 +80,7 @@ function tdSheet(focus){const e=tdE,isNew=!tasks().some(t=>t.id===e.id),more=tdM
   if(e.rp==='wk')h+='<div class="tdw">'+DL.map((d,i)=>'<button class="chip" data-fun="tdWd" data-v="'+i+'" aria-pressed="'+e.wd.includes(i)+'" aria-label="'+DN[i]+'">'+d+'</button>').join('')+'</div>';
   if(e.rp==='mo')h+='<label class="small muted" for="tdMd">'+L('في أي يوم من الشهر؟','Which day of the month?')+'</label><input class="inp num" id="tdMd" type="number" inputmode="numeric" min="1" max="31" value="'+e.md+'">';
   if(e.rp==='once')h+='<label class="small muted" for="tdD">'+L('اليوم','Day')+'</label><input class="inp num" id="tdD" type="date" min="'+TODAY+'" value="'+(e.d<TODAY?TODAY:e.d)+'">';
-  h+='<label class="small muted" for="tdRem">'+L('التذكير داخل التطبيق','In-app reminder')+'</label><select class="inp" id="tdRem">'+TD_REM().map(([v,t])=>'<option value="'+v+'"'+(String(e.rem==null?'':e.rem)===v?' selected':'')+'>'+t+'</option>').join('')+'</select></details>';
+  h+='<label class="small muted" for="tdRem">'+(typeof ntCan==='function'&&ntCan()?L('التذكير','Reminder'):L('التذكير داخل التطبيق','In-app reminder'))+'</label><select class="inp" id="tdRem">'+TD_REM().map(([v,t])=>'<option value="'+v+'"'+(String(e.rem==null?'':e.rem)===v?' selected':'')+'>'+t+'</option>').join('')+'</select></details>';
   if(!isNew)h+='<div class="row wrap tdlow"><button class="btn warn" data-fun="tdDel">'+L('حذف','Delete')+'</button>'+(e.rp==='once'?'<button class="btn ghost" data-fun="tdTom">'+L('إلى الغد','To tomorrow')+'</button>':'')+'</div>';
   openSheet(h,{type:'info',focus:!!focus})}
 function tdStore(list){setProfile(Object.assign({},P(),{tasks:list}));tdE=null;closeSheet();render()}

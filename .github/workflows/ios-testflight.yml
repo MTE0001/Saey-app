@@ -1,0 +1,92 @@
+# Builds the signed iPhone app and uploads it to App Store Connect (TestFlight).
+# Runs only when started by hand (Actions -> iOS TestFlight -> Run workflow).
+#
+# Prepared before the Apple Developer account exists, so it has never run yet. It uses Xcode's cloud-managed
+# signing with an App Store Connect API key, so no certificate or provisioning-profile files are stored anywhere.
+# It needs four repository secrets (Settings -> Secrets and variables -> Actions), all from App Store Connect:
+#   APPLE_TEAM_ID       the 10-character Team ID (Membership details)
+#   ASC_KEY_ID          the API key's Key ID (Users and Access -> Integrations -> App Store Connect API)
+#   ASC_ISSUER_ID       the Issuer ID shown on that same page
+#   ASC_KEY_P8_B64      the downloaded AuthKey_XXXX.p8 file, base64-encoded (key role: App Manager or Admin)
+# The app record must exist in App Store Connect first, with bundle ID com.mtinfotech.saey.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: macos-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the web files and copy them into the iOS project
+        run: npm run sync:ios
+
+      - name: Check the Apple secrets are present
+        env:
+          T: ${{ secrets.APPLE_TEAM_ID }}
+          K: ${{ secrets.ASC_KEY_ID }}
+          I: ${{ secrets.ASC_ISSUER_ID }}
+          P: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: |
+          for v in T K I P; do
+            if [ -z "${!v}" ]; then echo "::error::Missing one of APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_B64."; exit 1; fi
+          done
+
+      - name: Write the API key to a temporary file
+        env:
+          P: ${{ secrets.ASC_KEY_P8_B64 }}
+        run: echo "$P" | base64 -d > "$RUNNER_TEMP/asc_key.p8"
+
+      - name: Archive (signed with cloud-managed certificates)
+        working-directory: ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Saey.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc_key.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            archive | tail -40
+
+      - name: Export and upload to App Store Connect
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Saey.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc_key.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -40
+
+      - name: Remove the temporary API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc_key.p8"

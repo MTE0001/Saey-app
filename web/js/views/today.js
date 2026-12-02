@@ -20,7 +20,7 @@ function rowFor(h,k,noTag){
   } else {
     const keys=h.k==='wk'?weekDays(k):cycle().days,c=cnt(h,keys),t=Math.max(1,per(h));on=c>=t;fill=Math.min(1,c/t);
     sub=(h.k==='wk'?'هذا الأسبوع ':'هذا الشهر ')+'<span class="num">'+c+' من '+t+'</span>';
-    btn='<button class="plus'+(v?' used':'')+'" data-qd="'+h.id+'"'+(v?' aria-disabled="true"':'')+' aria-label="تسجيل '+esc(h.t)+'">'+(v?CHECK:'+1')+'</button>';
+    btn='<button class="plus'+(v?' used':'')+'" data-qd="'+h.id+'"'+(v?' aria-disabled="true"':'')+' aria-label="تسجيل '+esc(h.t)+'">'+(v?CHECK:'<bdi dir="ltr">+1</bdi><small class="pu">'+L('مرة','time')+'</small>')+'</button>';
   }
   return '<div class="item split'+(on?' on':'')+(isOpt(h,k)?' opt':'')+'" data-k="'+h.id+'" style="--p:'+Math.round(fill*100)+'%"><button class="itx" data-h="'+h.id+'"><span class="t"><span class="lbl">'+esc(h.t)+(noTag?'':otag(h,k))+'</span>'+(nTag(k,h)||sub?'<span class="sub">'+nTag(k,h)+sub+'</span>':'')+'</span>'+right+'</button>'+btn+'</div>';
 }
@@ -140,7 +140,10 @@ const TZ_CITY={'Asia/Qatar':'الدوحة','Asia/Riyadh':'الرياض','Asia/Du
 function guessCity(){try{return TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'الدوحة'}catch(e){return 'الدوحة'}}
 function cityRow(name){return CITIES.find(c=>c[1]===name)||CITIES[0]}
 function cityNow(){const p=P();return (p&&p.city)||(onb&&onb.city)||guessCity()}
-function prayMethod(cc){const A=window.adhan;if(!A)return null;const M=A.CalculationMethod;const m=cc==='qa'?M.Qatar():cc==='sa'?M.UmmAlQura():cc==='ae'?M.Dubai():cc==='kw'?M.Kuwait():cc==='eg'?M.Egyptian():cc==='bh'?M.Dubai():M.MuslimWorldLeague();if(cc==='om')m.adjustments={fajr:1,sunrise:0,dhuhr:5,asr:6,maghrib:6,isha:5};if(cc==='jo'){m.ishaAngle=18;m.adjustments={fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:6,isha:0}}return m}
+function prayMethod(cc){const A=window.adhan;if(!A)return null;const M=A.CalculationMethod;const m=cc==='qa'?M.Qatar():cc==='sa'?M.UmmAlQura():cc==='ae'?M.Dubai():cc==='kw'?M.Kuwait():cc==='eg'?M.Egyptian():cc==='bh'?M.Other():M.MuslimWorldLeague();if(cc==='om')m.adjustments={fajr:1,sunrise:0,dhuhr:5,asr:6,maghrib:6,isha:5};if(cc==='jo'){m.ishaAngle=18;m.adjustments={fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:6,isha:0}}
+  // Bahrain (2 Dec 2026): Ministry of Justice and Islamic Affairs angles (Fajr 18.5°, Isha 18°) with small safety minutes; matches the
+  // timetable published as the ministry's (tawkit.net, Muharraq) to the minute on 2 Dec and 29 Jun, Fajr at most 1 minute later.
+  if(cc==='bh'){m.fajrAngle=18.5;m.ishaAngle=18;m.adjustments={fajr:3,sunrise:0,dhuhr:0,asr:1,maghrib:1,isha:0}}return m}
 const CTZ={qa:'Asia/Qatar',sa:'Asia/Riyadh',ae:'Asia/Dubai',kw:'Asia/Kuwait',bh:'Asia/Bahrain',om:'Asia/Muscat',eg:'Africa/Cairo',jo:'Asia/Amman'};
 function hIn(dt,tz){try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const g=t=>+p.find(x=>x.type===t).value;return (g('hour')%24)+g('minute')/60}catch(e){return dt.getHours()+dt.getMinutes()/60}}
 const nowH=()=>hIn(new Date(),CTZ[cityRow(cityNow())[0]]);

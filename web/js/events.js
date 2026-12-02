@@ -52,8 +52,8 @@ $('#view').addEventListener('click',e=>{
   if(e.target.closest('[data-act="export"]')){exportData();return}
   if(e.target.closest('[data-act="profBack"]')){tab=prevTab&&prevTab!=='profile'?prevTab:'today';render();window.scrollTo(0,0);return}
   if(e.target.closest('[data-act="cancelEdit"]')){const fr=onb&&onb.from;S.profile=S._held;delete S._held;onb=null;tab=fr||'plan';render();return}
-  if(e.target.closest('[data-act="editProfile"]')){const p=P();onb=onbFrom(p);onb.from='profile';S.profile=null;S._held=p;render();window.scrollTo(0,0);return}
-  if(e.target.closest('[data-act="editPlan"]')){const p=P();onb=onbFrom(p);onb.from='plan';onb.step=2;S.profile=null;S._held=p;render();window.scrollTo(0,0);return}
+  if(e.target.closest('[data-act="editProfile"]')){if(sheetCtx)closeSheet();const p=P();onb=onbFrom(p);onb.from='profile';S.profile=null;S._held=p;render();window.scrollTo(0,0);return}
+  if(e.target.closest('[data-act="editPlan"]')){if(sheetCtx)closeSheet();const p=P();onb=onbFrom(p);onb.from='plan';onb.step=2;S.profile=null;S._held=p;render();window.scrollTo(0,0);return}
   const ls=e.target.closest('[data-lang-set]');if(ls){setLang(ls.dataset.langSet);render();return}
   const sx=e.target.closest('[data-sfx-set]');if(sx){const v=sx.dataset.sfxSet;try{localStorage.setItem('gp-sfx',v)}catch(er){}render();if(v!=='off')sfx(v==='ach'?'cat':'tap');return}
   const ts=e.target.closest('[data-theme-set]');if(ts){const v=ts.dataset.themeSet;try{localStorage.setItem('gp-theme',v)}catch(er){}applyTheme(v);render();return}

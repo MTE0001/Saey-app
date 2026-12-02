@@ -17,7 +17,7 @@ function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S));return true}cat
 // every change goes through here; the id names what changed (kept for the future Android storage)
 function persist(id,data){lsSave()}
 const P=()=>S.profile;
-const isWork=k=>P().work.includes(parse(k).getDay());
+const isWork=k=>{const p=P();return !!(p&&p.work||[]).includes(parse(k).getDay())};
 // an item with a start date (since) does not exist before it; one with optTill was optional up to that day and core after it
 const live=(h,k)=>!h.since||k>=h.since;
 const sched=(h,k)=>live(h,k)&&(h.days==='all'||(h.days==='work')===isWork(k));

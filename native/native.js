@@ -99,7 +99,7 @@
   // requests to googleapis.com, which accepts browser requests with a bearer token.
   // While GOOGLE_WEB_CLIENT_ID is empty, saeyNative.gdrive is not defined and the app shows nothing about it.
   // iOS also needs GOOGLE_IOS_CLIENT_ID and its reversed form as a URL scheme in Info.plist.
-  const GOOGLE_WEB_CLIENT_ID = '';
+  const GOOGLE_WEB_CLIENT_ID = '331551671521-b9n2o9re3cgeasg40rovr5ujj43o0bet.apps.googleusercontent.com';
   const GOOGLE_IOS_CLIENT_ID = '';
   const SL = C.Plugins.SocialLogin, PLAT = C.getPlatform();
   if (SL && GOOGLE_WEB_CLIENT_ID && (PLAT === 'android' || GOOGLE_IOS_CLIENT_ID)) {

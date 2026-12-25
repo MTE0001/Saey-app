@@ -13,7 +13,28 @@ setInterval(dayTick,30000);document.addEventListener('visibilitychange',()=>{if(
 function lsLoad(){try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v&&v.days)S=v}catch(e){}}
 // saves the whole state on this device; if storage is full or blocked, says so once per session
 let saveWarned=false;
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>toast('تعذّر الحفظ على هذا الجهاز. نزّل نسخة احتياطية من الملف الشخصي'),0)}return false}}
+function lsSave(){mrSoon();try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>toast('تعذّر الحفظ على هذا الجهاز. نزّل نسخة احتياطية من الملف الشخصي'),0)}return false}}
+// ---------- second copy inside the phone app ----------
+// localStorage belongs to the phone's web engine, and Android or iOS may clear it when space runs low. Inside the app
+// (native.js defines saeyNative.mirror) the same text is also kept in a file in the app's private folder, and read back only
+// when localStorage comes up empty. The file never leaves the phone and is deleted with "حذف كل البيانات" or with the app.
+const mr=()=>window.saeyNative&&window.saeyNative.mirror,MR_WIPE='gp-wiped';let mrT=null;
+function mrSoon(){if(!mr())return;clearTimeout(mrT);mrT=setTimeout(mrSave,1500)}
+function mrSave(){clearTimeout(mrT);mrT=null;if(!mr())return;const ls={};
+  try{if(!localStorage.getItem(LS))return;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k===LS||/^gp-/.test(k))ls[k]=localStorage.getItem(k)}}catch(e){return}
+  Promise.resolve().then(()=>mr().save(JSON.stringify({v:1,at:Date.now(),ls}))).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mrT)mrSave()});
+function mrClear(){clearTimeout(mrT);mrT=null;if(!mr())return;try{localStorage.setItem(MR_WIPE,'1')}catch(e){}
+  Promise.resolve().then(()=>mr().clear()).then(()=>{try{localStorage.removeItem(MR_WIPE)}catch(e){}}).catch(()=>{})}
+// start-up, only when nothing is saved: bring the file back and start again, so language and theme come back too
+async function mrBoot(){if(!mr()||P())return false;try{if(localStorage.getItem(MR_WIPE)){mrClear();return false}}catch(e){}
+  let o=null;try{o=await mr().load()}catch(e){}
+  if(!o||!isObj(o.ls)||typeof o.ls[LS]!=='string'||P()||onb)return false;
+  let s=null;try{s=JSON.parse(o.ls[LS])}catch(e){}if(!s||!isObj(s.days)||!isObj(s.profile))return false;
+  let kept=false;try{Object.keys(o.ls).forEach(k=>{if(localStorage.getItem(k)==null)localStorage.setItem(k,o.ls[k])});kept=!!localStorage.getItem(LS)}catch(e){}
+  if(kept){mrReload();return true}
+  S=s;render();return true}
+function mrReload(){location.reload()}
 // every change goes through here; the id names what changed (kept for the future Android storage)
 function persist(id,data){lsSave()}
 const P=()=>S.profile;
@@ -22,14 +43,16 @@ const P=()=>S.profile;
 // logged that day and on the plan, so it is computed once and reused until that day's record or the plan changes.
 // setDay always stores a new object for the day, so comparing the object is enough to notice a change.
 const dcD=new Map(),dcW=new Map();let dcP=null,dcV='',dcSig='';
-function dcSync(){const p=P();if(p===dcP&&variant===dcV)return;dcP=p;dcV=variant;
+function dcSync(){const p=P();if(p===dcP&&variant===dcV)return;dcP=p;dcV=variant;syncCustom();
   const s=p?JSON.stringify([variant,p.age,p.sex,p.start,p.first,p.work,p.dayTh,p.targets,p.off,p.trOff,p.pts,p.tHist,p.custom]):'';
   if(s!==dcSig){dcSig=s;dcD.clear();dcW.clear()}}
 function dcDay(k){dcSync();const d=S.days[k];let e=dcD.get(k);if(!e||e.d!==d){e={d,cat:[]};dcD.set(k,e)}return e}
 function dcWeek(w){dcSync();const ds=weekDays(w);let e=dcW.get(ds[0]);if(!e||ds.some((k,i)=>e.r[i]!==S.days[k])){e={r:ds.map(k=>S.days[k]),cat:[]};dcW.set(ds[0],e)}return e}
 const isWork=k=>{const p=P();return !!(p&&p.work||[]).includes(parse(k).getDay())};
 // an item with a start date (since) does not exist before it; one with optTill was optional up to that day and core after it
-const live=(h,k)=>!h.since||k>=h.since;
+const live=(h,k)=>(!h.since||k>=h.since)&&(!h.till||k<=h.till);
+// the user's own items also have an end; a weekly one belongs to every week it was live in
+const cuLive=(h,k)=>h.k==='wk'?weekDays(k)[6]>=h.since&&(!h.till||weekStart(k)<=h.till):live(h,k);
 const sched=(h,k)=>live(h,k)&&(h.days==='all'||(h.days==='work')===isWork(k));
 // teens: the TEEN_OPT items are optional from the day after this change (or from the first day, for anyone who starts later)
 const teenLite=k=>{if(variant!=='m')return false;const p=P(),f=(p&&(p.first||p.start))||TODAY;return (k||TODAY)>=(f>='2026-12-02'?f:'2026-12-03')};
@@ -42,7 +65,7 @@ const tgtNow=h=>{const o=P().targets&&P().targets[h.id];return o!=null?o:(h.tgt?
 // targets in force on a past day: tHist keeps the targets of each finished period (till = its last day)
 const hAt=k=>{const H=P()&&P().tHist;if(!k||!H||!H.length)return null;for(const e of H)if(k<=e.till)return e;return null};
 const tgt=(h,k)=>{const e=hAt(k);if(e&&e.t&&e.t[h.id]!=null)return e.t[h.id];return tgtNow(h)};
-const offAt=k=>{const e=hAt(k);return e&&e.off?e:P()};const trOnK=(ti,k)=>{const s=offAt(k);return !(s&&s.trOff&&s.trOff[ti])};const ONK=(x,k)=>{const s=offAt(k);return trOnK(x.tr,k)&&!(s&&s.off&&s.off[x.id])};const HLK=k=>HABITS.filter(x=>ONK(x,k));
+const offAt=k=>{const e=hAt(k);return e&&e.off?e:P()};const trOnK=(ti,k)=>{const s=offAt(k);return !(s&&s.trOff&&s.trOff[ti])};const ONK=(x,k)=>{const s=offAt(k);return trOnK(x.tr,k)&&!(s&&s.off&&s.off[x.id])&&(!x.cu||cuLive(x,k))};const HLK=k=>HABITS.filter(x=>ONK(x,k));
 const per=(h,k)=>(h.k==='wk'||h.k==='mo')?tgt(h,k):h.per;
 function done(h,k){if(h.k==='sv')return false;const v=V(k,h.id);if(h.k==='multi')return Array.isArray(v)&&v.filter(Boolean).length===h.parts.length;if(h.k==='num'){if(v==null||v==='')return h.dir==='max';return h.dir==='max'?v<=tgt(h,k):v>=tgt(h,k)}return !!v}
 // monthly saving: income minus spending over the month so far
@@ -129,6 +152,8 @@ function xpTotal(){
 // the level rises with the number of complete days and never drops
 function levelOf(n){let l=0;while(l<LV_D.length-1&&n>=LV_D[l+1])l++;return l}
 const doneDays=()=>Object.keys(S.days).filter(k=>k<=TODAY&&dayDone(k)).length;
+// how far the current level's bar has filled; the level never drops, so the count of days may be below its start
+const lvPct=(n,l)=>{const nx=LV_D[l+1];return nx?Math.max(0,Math.min(100,Math.round((n-LV_D[l])/(nx-LV_D[l])*100))):100};
 const lvNow=()=>Math.max(levelOf(doneDays()),(P()&&P().lvMax)||0);
 function syncLv(){if(!P())return;const l=levelOf(Object.keys(S.days).filter(k=>k<TODAY&&dayDone(k)).length);if(l>(P().lvMax||0))setProfile(Object.assign({},P(),{lvMax:l}))}
 const dayTh=k=>{const e=hAt(k);if(e&&e.th)return e.th;const v=P()&&P().dayTh;return v?+v:80};
@@ -141,6 +166,9 @@ function maybePrompt(){clearTimeout(promptT);promptT=setTimeout(()=>{if(Date.now
   if(!inApp()||tab!=='today'||cat>=0||cur!==TODAY||sheetCtx||!$('#cele').hidden||$('#coach')||$('#intro'))return;const p=P();
   const dd=doneDays(),need=dd>=7?7:dd>=1?1:0;
   if(need&&(p.saveAsk||0)<need){setProfile(Object.assign({},p,{saveAsk:need}));promptAt=Date.now();
+    // on the phone with the Google Drive copy already on, there is nothing to ask; otherwise offer it first
+    const dr=typeof gdCan==='function'&&gdCan();if(dr&&gdGet().on)return;
+    if(dr){openSheet('<h3>'+icon('check')+' '+L('احفظ تقدمك','Keep your progress safe')+'</h3><div class="why">'+(dd>=7?L('أكملت '+un(dd,'يوم')+'، أحسنت.','You completed '+un(dd,'يوم')+'. Well done.'):L('أكملت أول يوم، أحسنت.','You completed your first day. Well done.'))+' '+L('بياناتك محفوظة على هذا الجوال فقط. شغّل نسخة يومية في Google Drive الخاص بك، لتسترجع تقدمك إن غيّرت جوالك.','Your data is only on this phone. Turn on a daily copy in your own Google Drive, so you can get your progress back on a new phone.')+'</div><button class="btn full" data-fun="gdOn">'+L('نسخة تلقائية في Google Drive','Automatic copy in Google Drive')+'</button><div class="row wrap"><button class="btn ghost" data-s="closeInfo">'+L('لاحقًا','Later')+'</button><button class="btn ghost" style="flex:1" data-s="doExport">'+L('تنزيل ملف','Download a file')+'</button></div>',{type:'info'});return}
     openSheet('<h3>'+icon('check')+' احفظ نسخة من تقدمك</h3><div class="why">'+(dd>=7?'أكملت '+un(dd,'يوم')+'، أحسنت.':'أكملت أول يوم، أحسنت.')+' بياناتك محفوظة على هذا الجهاز؛ نزّل نسخة احتياطية لتسترجع تقدمك إن غيّرت جوالك.</div><div class="row"><button class="btn ghost" data-s="closeInfo">لاحقًا</button><button class="btn" style="flex:1" data-s="doExport">تنزيل نسخة احتياطية</button></div>',{type:'info'})}
 },700)}
 const prayersAll=k=>!ONK(HB.f1,k)||prayed(k)>=HB.f1.parts.length;
@@ -172,7 +200,7 @@ document.addEventListener('click',e=>{if(e.target.id==='undoBtn'&&undoRec){const
 const backupJSON=sp=>JSON.stringify({app:'growth-plan',version:1,exported:new Date().toISOString(),profile:Object.assign({},S.profile,{reg:undefined}),days:S.days,weeks:S.weeks,proj:S.proj},null,sp);
 async function exportData(){
   const data=backupJSON(1);
-  const name='growth-plan-backup-'+TODAY+'.json';
+  const name='saey-backup-'+TODAY+'.json';
   try{const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(!dl){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('تم تنزيل النسخة')}catch(e){toast('تعذر التنزيل على هذا الجهاز')}return}await dl.save({filename:name,data});toast('تم تنزيل النسخة')}
   catch(err){toast(err&&err.code==='declined'?'أُلغي التنزيل':'تعذّر التنزيل. حاول مرة أخرى.')}
 }
@@ -191,11 +219,40 @@ function backupOk(d){
   if(p.tasks!=null&&!Array.isArray(p.tasks))return false;
   return true;
 }
+// a file can be edited or damaged outside the app, so every value is brought back to the type the app expects;
+// what the app itself saved passes through unchanged
+function cleanBackup(d){
+  const num=(x,a,b)=>{const n=typeof x==='string'&&x.trim()===''?NaN:+x;return x!=null&&isFinite(n)?Math.max(a,Math.min(b,n)):null},str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+  const ident=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(x),newId=()=>'r'+Math.random().toString(36).slice(2,10);
+  const map=(o,f)=>{const r={};if(isObj(o))Object.keys(o).forEach(k=>{if(!/^[A-Za-z0-9_-]{1,32}$/.test(k))return;const v=f(o[k],k);if(v!=null)r[k]=v});return r};
+  const nums=o=>map(o,x=>num(x,0,1e9)),flags=o=>map(o,x=>x?true:null),done1=e=>isObj(e)?{id:ident(e.id)?e.id:newId(),t:str(e.t,200),c:num(e.c,0,2)||0}:null;
+  const val=(x,k)=>k==='_td'?(Array.isArray(x)?x.map(done1).filter(Boolean):null):Array.isArray(x)?x.slice(0,10).map(y=>typeof y==='boolean'?y:num(y,0,1e6)||0):typeof x==='boolean'?x:num(x,-1e9,1e9);
+  const day=v=>{const r={v:map(v.v,val),n:map(v.n,x=>typeof x==='string'?x.slice(0,500):Array.isArray(x)?x.filter(y=>typeof y==='string').map(y=>y.slice(0,200)):null)};
+    if(Array.isArray(v.t)){const t=v.t.filter(isObj).map(x=>Object.assign({},map(x,y=>typeof y==='string'?y.slice(0,200):num(y,0,1e9)),{id:ident(x.id)?x.id:newId(),d:x.d==='in'?'in':'out',a:num(x.a,0,1e9)||0}));if(t.length)r.t=t}return r};
+  const each=(o,f)=>{const r={};Object.keys(o||{}).forEach(k=>r[k]=f(o[k]));return r};
+  const p=Object.assign({},d.profile);delete p.reg;
+  p.nick=str(p.nick,30);p.sex=p.sex==='f'?'f':'m';if(!AGES.includes(p.age))p.age='26–39';
+  if(p.city!=null&&!CITIES.some(c=>c[1]===p.city))delete p.city;
+  [['month',1,1200],['bankXp',0,1e9],['lvMax',0,LV_D.length-1],['bestStreak',0,1e5],['dayTh',1,100],['saveAsk',0,99]].forEach(([k,a,b])=>{if(p[k]==null)return;const n=num(p[k],a,b);if(n==null)delete p[k];else p[k]=n});
+  ['first','firstLog','seenOpen'].forEach(k=>{if(p[k]!=null&&!(typeof p[k]==='string'&&isKey(p[k])))delete p[k]});
+  ['targets','pts'].forEach(k=>{if(p[k]!=null)p[k]=nums(p[k])});['off','trOff','xoff'].forEach(k=>{if(p[k]!=null)p[k]=flags(p[k])});
+  if(p.cfg!=null)p.cfg=map(p.cfg,c=>{if(!isObj(c)||typeof c.name!=='string')return null;const r=Object.assign({},c,{name:c.name.slice(0,200)});if(c.pages!=null){const n=num(c.pages,1,1e5);if(n==null)delete r.pages;else r.pages=n}return r});
+  if(p.sel!=null)p.sel=map(p.sel,a=>Array.isArray(a)?a.filter(x=>typeof x==='string').map(x=>x.slice(0,200)):null);
+  if(p.opens!=null)p.opens=Array.isArray(p.opens)?p.opens.filter(k=>typeof k==='string'&&isKey(k)):[];
+  if(p.ms!=null){const m={};if(isObj(p.ms))Object.keys(p.ms).forEach(k=>{if(/^[a-z]{1,12}:\d{1,9}$/.test(k)&&typeof p.ms[k]==='string'&&isKey(p.ms[k]))m[k]=p.ms[k]});p.ms=m}
+  if(p.tHist!=null)p.tHist=Array.isArray(p.tHist)?p.tHist.filter(e=>isObj(e)&&typeof e.till==='string'&&isKey(e.till)).map(e=>{const r=Object.assign({},e,{t:nums(e.t)});if(e.th!=null)r.th=num(e.th,1,100)||80;['off','trOff'].forEach(k=>{if(e[k]!=null)r[k]=flags(e[k])});if(e.pts!=null)r.pts=nums(e.pts);return r}):[];
+  if(p.tasks!=null)p.tasks=p.tasks.filter(isObj).map(t=>{const r=Object.assign({},t,{id:ident(t.id)?t.id:newId(),t:str(t.t,200),c:num(t.c,0,2)||0,rp:['once','day','wk','mo'].includes(t.rp)?t.rp:'once',d:typeof t.d==='string'&&isKey(t.d)?t.d:TODAY,tm:typeof t.tm==='string'&&/^\d{2}:\d{2}$/.test(t.tm)?t.tm:'00:00',rem:t.rem==null?null:num(t.rem,0,1440)});
+    if(t.cr!=null&&!(typeof t.cr==='string'&&isKey(t.cr)))r.cr=r.d;if(t.n!=null)r.n=str(t.n,500);if(t.wd!=null||r.rp==='wk')r.wd=(Array.isArray(t.wd)?t.wd:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<7);if(t.md!=null)r.md=num(t.md,1,31)||1;return r}).filter(t=>t.t);
+  if(p.custom!=null){const seen={};p.custom=(Array.isArray(p.custom)?p.custom:[]).filter(c=>isObj(c)&&/^u[a-z0-9]{1,24}$/.test(c.id)&&!seen[c.id]&&(seen[c.id]=1)&&str(c.t,60).trim()&&Number.isInteger(c.tr)&&c.tr>=0&&c.tr<8&&['bool','num','wk'].includes(c.k)).map(c=>{const r={id:c.id,t:str(c.t,60),tr:c.tr,k:c.k,days:['work','off'].includes(c.days)&&c.k!=='wk'?c.days:'all',o:c.o||c.k==='wk'?1:0,since:typeof c.since==='string'&&isKey(c.since)?c.since:TODAY};
+    if(c.k!=='bool')r.tgt=num(c.tgt,c.k==='wk'?1:.1,c.k==='wk'?7:1e5)||1;if(c.k==='num')r.unit=CU_UN.includes(c.unit)?c.unit:CU_UN[0];['optTill','till'].forEach(k=>{if(typeof c[k]==='string'&&isKey(c[k]))r[k]=c[k]});return r})}
+  return{profile:p,days:each(d.days,day),
+    weeks:each(d.weeks,w=>{const r=Object.assign({},w,{pri:[0,1,2].map(i=>str((w.pri||[])[i],300)),done:[0,1,2].map(i=>!!(w.done||[])[i])});if(w.rev!=null&&!(typeof w.rev==='string'&&isKey(w.rev)))r.rev=!!w.rev;return r}),
+    proj:map(d.proj,x=>typeof x==='string'&&isKey(x)?x:x?TODAY:null)}}
 // replaces everything on the device with a checked backup in one step; false (and nothing changed) if it fails
 function applyBackup(d,msg){
   if(!backupOk(d))return false;
   const old=S;
-  S={profile:Object.assign({},d.profile,{reg:undefined,saveAsk:Math.max(d.profile.saveAsk||0,7)}),days:d.days,weeks:d.weeks||{},proj:d.proj||{}};
+  S=cleanBackup(d);S.profile.saveAsk=Math.max(S.profile.saveAsk||0,7);
   try{render()}catch(e){S=old;render();toast('تعذّرت قراءة هذه النسخة، وبقيت بياناتك كما هي');return false}
   lsSave();toast(msg||'تمت استعادة البيانات');return true;
 }
@@ -209,13 +266,19 @@ function importData(file){
 }
 function resetDayData(k){delete S.days[k];lsSave();resetAsk=null;render();toast('مُسح سجل اليوم')}
 function resetAllData(){
-  S.days={};S.weeks={};S.proj={};lsSave();
-  const p=Object.assign({},P(),{start:TODAY,month:1});delete p.pause;delete p.pauses;setProfile(p);
-  resetAsk=null;resetDay=null;cur=TODAY;wkCur=weekStart(TODAY);propSel=null;render();toast('مُسح كل السجل. بداية جديدة من اليوم');
+  // finished one-off tasks go too: their record was in the days, so without it they would come back as undone
+  const left=(P().tasks||[]).filter(t=>t.rp!=='once'||!onceDoneDay(t));
+  S.days={};S.weeks={};S.proj={};
+  const p=Object.assign({},P(),{start:TODAY,month:1,tasks:left});
+  if(p.custom)p.custom=p.custom.filter(c=>!c.till).map(c=>{const o=Object.assign({},c,{since:TODAY});delete o.optTill;return o});
+  // everything collected from the log: points of past months, level, best streak, milestones, past targets, first day
+  ['pause','pauses','bankXp','lvMax','bestStreak','ms','first','firstLog','tHist','opens'].forEach(k=>delete p[k]);
+  S.profile=p;lsSave();
+  resetAsk=null;resetDay=null;tdDay=null;cur=TODAY;wkCur=weekStart(TODAY);propSel=null;render();toast('مُسح كل السجل. بداية جديدة من اليوم');
 }
 // deletes everything this app keeps on the device (the usage report is cleared by its own listener)
 function wipeAll(){
-  try{localStorage.removeItem(LS)}catch(e){}
+  try{localStorage.removeItem(LS)}catch(e){}mrClear();
   S={profile:null,days:{},weeks:{},proj:{}};onb=null;wipeAsk=false;tab='today';cat=-1;cur=TODAY;propSel=null;
   render();window.scrollTo(0,0);toast('حُذفت كل البيانات. يمكنك البدء كمستخدم جديد');
 }

@@ -4,7 +4,8 @@
 // gp-notif: '' = not asked yet, 'on', 'off'.  gp-notif-pr / gp-notif-td: '0' turns prayers / tasks off.
 // The pending list is rebuilt for the next NT_DAYS days whenever it would change (signature check), so it follows
 // the city, the plan, task edits, ticks and the language, and stays under iOS's 64 pending notifications.
-const NT_KEY='gp-notif',NT_DAYS=3,NT_PRN=[['الفجر','Fajr'],['الظهر','Dhuhr'],['العصر','Asr'],['المغرب','Maghrib'],['العشاء','Isha']];
+// ten days ahead, so prayer reminders go on for someone who logs nothing for a week (the 60 nearest are kept)
+const NT_KEY='gp-notif',NT_DAYS=10,NT_PRN=[['الفجر','Fajr'],['الظهر','Dhuhr'],['العصر','Asr'],['المغرب','Maghrib'],['العشاء','Isha']];
 const ntCan=()=>!!(window.saeyNative&&window.saeyNative.notify);
 function ntGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function ntSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -12,8 +13,9 @@ const ntOn=()=>ntGet(NT_KEY)==='on',ntPr=()=>ntGet('gp-notif-pr')!=='0',ntTd=()=
 // asked in a later session than the usage notice, so two notices never follow each other
 const NT_LOADED_UA=(()=>{try{return localStorage.getItem('gp-usage-auto')||''}catch(e){return ''}})();
 // exact prayer instants for a day, from the same city and method the app shows
-function ntPrayers(k){const c=cityRow(cityNow()),m=prayMethod(c[0]);if(!m||!window.adhan)return [];
-  try{const t=new window.adhan.PrayerTimes(new window.adhan.Coordinates(c[3],c[4]),new Date(k+'T12:00:00'),m);return ['fajr','dhuhr','asr','maghrib','isha'].map(x=>t[x])}catch(e){return []}}
+const ntPC={};
+function ntPrayers(k){const c=cityRow(cityNow()),ck=c[1]+k;if(ntPC[ck])return ntPC[ck];const d=new Date(k+'T12:00:00'),m=prayMethod(c[0],d);if(!m||!window.adhan)return [];
+  try{const t=new window.adhan.PrayerTimes(new window.adhan.Coordinates(c[3],c[4]),d,m);return ntPC[ck]=['fajr','dhuhr','asr','maghrib','isha'].map(x=>t[x])}catch(e){return []}}
 function ntList(){const out=[],now=Date.now();if(!ntOn()||!inApp())return out;
   const prOn=ntPr()&&trOn(0)&&!(P().off&&P().off.f1);
   for(let i=0;i<NT_DAYS;i++){const k=addDays(TODAY,i);

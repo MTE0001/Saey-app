@@ -139,16 +139,16 @@ function weekHvSheet(){const w=wkCur,s=weekStats(w),wd=weekDays(w);
   openSheet(h,{type:'info'})}
 function weekHvCanvas(w){const s=weekStats(w),wd=weekDays(w),c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#0B1233');g.addColorStop(1,'#1B2A63');x.fillStyle=g;x.fillRect(0,0,1080,1350);
-  try{x.direction='rtl'}catch(e){}x.textAlign='center';x.textBaseline='middle';
+  try{x.direction=LANG==='en'?'ltr':'rtl'}catch(e){}x.textAlign='center';x.textBaseline='middle';
   x.fillStyle='#F2D27A';x.font='700 92px "Aref Ruqaa","Readex Pro",serif';x.fillText(L('حصاد الأسبوع','Week\'s harvest'),540,190);
   x.fillStyle='rgba(255,255,255,.75)';x.font='400 38px "Readex Pro",sans-serif';x.fillText(fmt(wd[0],{day:'numeric',month:'long'})+' – '+fmt(wd[6],{day:'numeric',month:'long'}),540,290);
-  wd.forEach((k,i)=>{const cx=1080-(120+i*140),cy=500,dn=!!S.days[k]&&k<=TODAY&&dayDone(k),r=k<=TODAY?dayRatio(k):0;x.beginPath();x.arc(cx,cy,50,0,Math.PI*2);
+  wd.forEach((k,i)=>{const cx=LANG==='en'?120+i*140:1080-(120+i*140),cy=500,dn=!!S.days[k]&&k<=TODAY&&dayDone(k),r=k<=TODAY?dayRatio(k):0;x.beginPath();x.arc(cx,cy,50,0,Math.PI*2);
     if(dn){x.fillStyle=r>=1?'#E6B84D':'#5EEAD4';x.fill()}else{x.strokeStyle='rgba(255,255,255,'+(r>0?.7:.25)+')';x.lineWidth=5;x.stroke()}
     x.fillStyle='rgba(255,255,255,.7)';x.font='400 34px "Readex Pro",sans-serif';x.fillText((LANG==='en'?['S','M','T','W','T','F','S']:['ح','ن','ث','ر','خ','ج','س'])[i],cx,cy+100)});
   const st=[[s.dn+' / 7',L('أيام مكتملة','complete days')],['+'+fmtN(s.xp),L('نقاط الأسبوع','points this week')],[ON(HB.f1)?s.pr+' / 35':flW(doneDays()),ON(HB.f1)?L('صلوات مسجّلة','prayers logged'):L('في حديقتك','in your garden')]];
-  st.forEach((a,i)=>{const cx=1080-(200+i*340);x.fillStyle='#FFFFFF';x.font='700 84px "Readex Pro",sans-serif';x.fillText(a[0],cx,800);x.fillStyle='rgba(255,255,255,.7)';x.font='400 36px "Readex Pro",sans-serif';x.fillText(a[1],cx,890)});
+  st.forEach((a,i)=>{const cx=LANG==='en'?200+i*340:1080-(200+i*340);x.fillStyle='#FFFFFF';x.font='700 84px "Readex Pro",sans-serif';x.fillText(a[0],cx,800);x.fillStyle='rgba(255,255,255,.7)';x.font='400 36px "Readex Pro",sans-serif';x.fillText(a[1],cx,890)});
   if(s.best>=0){x.fillStyle='#FFFFFF';x.font='500 44px "Readex Pro",sans-serif';x.fillText(L('أقوى مساراتي: ','My strongest track: ')+SN(s.best),540,1040)}
-  x.fillStyle='#F2D27A';x.font='700 76px "Aref Ruqaa","Readex Pro",serif';x.fillText(L('سعي','Sa\'y'),540,1220);
+  x.fillStyle='#F2D27A';x.font='700 76px "Aref Ruqaa","Readex Pro",serif';x.fillText(L('سعي','Saey'),540,1220);
   return c}
 function weekHvSave(){let c;try{c=weekHvCanvas(wkCur)}catch(e){toast('تعذر إنشاء الصورة على هذا الجهاز');return}
   const name='saey-week-'+wkCur+'.png';

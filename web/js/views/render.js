@@ -6,8 +6,8 @@ function streakSheet(){const st=totalStreak(),c=cycle(),past=c.days.filter(d=>d<
   openSheet('<h3>'+FLAME.replace('<svg','<svg class="ttl"')+' السلسلة</h3><div class="istats"><div><b class="num">'+st+'</b><span>أيام متتالية الآن</span></div><div><b class="num">'+bestStreak()+'</b><span>أفضل سلسلة لك</span></div><div><b class="num">'+full+'</b><span>أيام مكتملة من '+past.length+'</span></div></div>'+
    '<div class="why">تزيد السلسلة يومًا كلما بلغت '+dayTh()+'% من بنود يومك الأساسية مع الصلوات الخمس. ويُعفى يوم واحد فائت كل أسبوع تلقائيًا.'+(st===0&&bestStreak()>0?' أفضل سلسلة لك محفوظة في سجلك، وتبدأ سلسلة جديدة مع أول يوم مكتمل.':'')+'</div>'+
    '<div class="row"><button class="btn ghost" data-s="goProfile">تغيير نسبة اليوم المكتمل</button><button class="btn" style="flex:1" data-s="closeInfo">تم</button></div>',{type:'info'})}
-function levelSheet(){const dd0=doneDays(),lv=levelOf(dd0),nx=LV_D[lv+1],pct=nx?Math.round((dd0-LV_D[lv])/(nx-LV_D[lv])*100):100,xp=xpTotal();
-  let h='<h3>'+icon('star')+' المستوى '+(lv+1)+': '+LV_NAME[lv]+'</h3><div class="lvbig"><div class="row spread"><b class="num">الأيام المكتملة: '+fmtN(dd0)+'</b><span class="small muted num">'+(nx?'باقٍ '+un(nx-dd0,'يوم')+' للمستوى '+(lv+2):'أعلى مستوى')+'</span></div><div class="meter xp"><i style="width:'+pct+'%"></i></div></div>';
+function levelSheet(){const dd0=doneDays(),lv=lvNow(),nx=LV_D[lv+1],pct=lvPct(dd0,lv),xp=xpTotal();
+  let h='<h3>'+icon('star')+' المستوى '+(lv+1)+': '+LV_NAME[lv]+'</h3><div class="lvbig"><div class="row spread"><b class="num">الأيام المكتملة: '+fmtN(dd0)+'</b><span class="small muted num">'+(nx?L('باقٍ '+un(Math.max(1,nx-dd0),'يوم')+' للمستوى '+(lv+2),un(Math.max(1,nx-dd0),'يوم')+' to level '+(lv+2)):'أعلى مستوى')+'</span></div><div class="meter xp"><i style="width:'+pct+'%"></i></div></div>';
   h+='<div class="lvlist">'+LV_NAME.map((n,i)=>'<div class="lvr'+(i===lv?' cur':i<lv?' past':'')+'"><span class="num">'+(i+1)+'</span><span>'+n+'</span><span class="num muted">'+un(LV_D[i],'يوم')+'</span></div>').join('')+'</div>';
   h+='<div class="why">يرتفع مستواك بعدد أيامك المكتملة، ولا ينزل أبدًا. ونقاطك ('+un(xp,'نقطة')+') تجمعها من كل بند حسب ما أنجزت منه. وزهرتك تنمو مع مستواك: قلب ذهبي عند المستوى 3، وندى ذهبي عند 5، ومدار ذهبي عند 7.</div>';
   h+='<div class="row"><button class="btn ghost" data-s="goPoints">تعديل النقاط</button><button class="btn" style="flex:1" data-s="closeInfo">تم</button></div>';
@@ -113,8 +113,9 @@ $('#miniHub').addEventListener('click',()=>{try{window.scrollTo({top:0,behavior:
 try{document.fonts&&document.fonts.ready.then(()=>fitHub())}catch(e){}
 function render(){
   if(S.profile&&S.profile.reg){const q=Object.assign({},S.profile);delete q.reg;setProfile(q)}
+  syncCustom();applyVariant(P()?P().age:(onb&&onb.age));
   if(inApp()){syncLv();funSync()}
-  applyVariant(P()?P().age:(onb&&onb.age));
+  if(LANG==='en')uTxSync();
   header();
   if(!inApp()){$('#view').innerHTML=onb?viewOnboard():viewLanding();return}
   $('#view').innerHTML=tab==='today'?viewToday():tab==='week'?viewWeek():tab==='todo'?viewTodo():tab==='tasks'?viewTasks():tab==='progress'?viewProgress():tab==='profile'?viewProfile():viewPlan();

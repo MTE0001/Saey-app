@@ -1209,3 +1209,9 @@ body.en .tddate .navbtn{transform:scaleX(-1)}
 .gdseg{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .gdseg .pill{font-size:11px;vertical-align:middle}
 .gdseg .btn{align-self:flex-start}.gdseg .row .btn{align-self:auto}
+
+/* 1.6.0: the level bar is a thin bar (an older .xp rule made it a tall block); buttons under the budget wrap at large text sizes;
+   the week's title and its dates share one line when they fit, and take two lines (English) when they do not */
+.lvbig .meter.xp{flex:none;min-height:0;min-width:0;background:var(--line)}
+.mstick .row{flex-wrap:wrap}
+.datebox.wkdb{flex-wrap:wrap;gap:0 8px;min-width:0}.datebox.wkdb b{overflow:visible;flex:none}.datebox.wkdb span{white-space:nowrap}

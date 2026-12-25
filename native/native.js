@@ -92,6 +92,26 @@
     };
   }
 
+  // Second copy of the saved state, as a file in the app's private folder (js/state.js, "second copy inside the phone app").
+  // Two files are written in turn, so a write that is cut short never damages the previous one; load() returns the newest good one.
+  // iOS uses Library/NoCloud, which is not sent to iCloud; Android's folder is private to the app and allowBackup is off.
+  if (Filesystem) {
+    const dir = C.getPlatform() === 'ios' ? 'LIBRARY_NO_CLOUD' : 'DATA', files = ['saey-state-a.json', 'saey-state-b.json'];
+    let turn = 0, queue = Promise.resolve();
+    const inOrder = fn => (queue = queue.then(fn, fn));
+    const read = async path => {
+      try { const o = JSON.parse((await Filesystem.readFile({ path, directory: dir, encoding: 'utf8' })).data); return o && o.ls ? o : null; } catch (e) { return null; }
+    };
+    window.saeyNative.mirror = {
+      save: text => inOrder(async () => {
+        await Filesystem.writeFile({ path: files[turn], data: text, directory: dir, encoding: 'utf8', recursive: true });
+        turn = 1 - turn;
+      }),
+      load: () => inOrder(async () => (await Promise.all(files.map(read))).filter(Boolean).sort((a, b) => b.at - a.at)[0] || null),
+      clear: () => inOrder(async () => { for (const path of files) { try { await Filesystem.deleteFile({ path, directory: dir }); } catch (e) {} } })
+    };
+  }
+
   // Backup to the user's own Google Drive (1.5.0). The file lives in Drive's hidden app folder (appDataFolder):
   // only this app can see it, it does not appear in the user's Drive file list, and it never passes through any
   // server of ours. Permission asked: drive.appdata only (Google rates it non-sensitive), not the user's other files.

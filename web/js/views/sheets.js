@@ -43,15 +43,15 @@ function sheetMoney(){
   let h='<h3>الميزانية والمصروف</h3><div class="msum"><span>الميزانية <b class="num">'+money(b)+'</b></span><span>صرفت <b class="num">'+money(sp)+'</b></span><span>المتبقي <b class="num">'+(b-sp<0?'−':'')+money(Math.abs(b-sp))+'</b></span></div>';
   h+='<div class="small muted">سجّل إجمالي ما صرفته، يوميًا أو مرة في الأسبوع، دون تفاصيل.</div>';
   if(list.length)h+='<div class="txl">'+list.map(t=>'<div class="tx tout"><span class="txa num">−'+money(t.a)+'</span><span class="txc">'+esc(t.n||'مصروف')+'</span><button class="txd" data-mdel="'+t.id+'" aria-label="حذف">×</button></div>').join('')+'</div>';
-  h+='<input class="inp bignum" id="mAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="المبلغ ('+CUR+')" aria-label="المبلغ">';
+  h+='<input class="inp bignum" id="mAmt" type="number" inputmode="decimal" min="0" step="1" placeholder="'+(curU()?'المبلغ ('+curU()+')':'المبلغ')+'" aria-label="المبلغ">';
   h+='<input class="inp" id="mNote" type="text" placeholder="ملاحظة (اختياري)">';
   h+='<div class="mstick"><button class="btn full" data-s="madd">تسجيل المصروف</button><div class="row"><button class="btn ghost" data-s="mbud">تعديل الميزانية</button><button class="btn ghost" style="flex:1" data-s="mclose">تم</button></div></div>';
   openSheet(h,{type:'money',h:HB.m1});
 }
 function moneyCard(k){
   const c=cycle(),past=c.days.filter(d=>d<=TODAY),b=tgt(HB.m1),sp=spentAmt(),pc=budgetPace(),el=Math.max(1,past.length);
-  let h='<div class="card mcard"><div class="row spread"><b>الميزانية مقابل المصروف</b><span class="small muted">الشهر '+ORD[(P().month||1)-1]+'</span></div>';
-  h+='<div class="mstats"><div><span>الميزانية</span><b class="num">'+money(b)+'</b><small>للشهر كاملًا</small></div><div><span>المصروف</span><b class="num">'+money(sp)+'</b><small>متوسط يومي '+money(Math.round(sp/el))+'</small></div><div><span>المتوقع حتى اليوم</span><b class="num">'+money(Math.round(pc))+'</b><small>'+(sp<=pc?'ضمن المتوقع':'أعلى بـ '+money(Math.round(sp-pc)))+'</small></div></div>';
+  let h='<div class="card mcard"><div class="row spread"><b>الميزانية مقابل المصروف</b><span class="small muted">'+monT(P().month)+'</span></div>';
+  h+='<div class="mstats"><div><span>الميزانية</span><b class="num">'+money(b)+'</b><small>للشهر كاملًا</small></div><div><span>'+L('المصروف','Spent')+'</span><b class="num">'+money(sp)+'</b><small>متوسط يومي '+money(Math.round(sp/el))+'</small></div><div><span>المتوقع حتى اليوم</span><b class="num">'+money(Math.round(pc))+'</b><small>'+(sp<=pc?'ضمن المتوقع':'أعلى بـ '+money(Math.round(sp-pc)))+'</small></div></div>';
   h+='<div class="svgoal'+(sp<=b?' ok':'')+'"><div class="meter sv"><i style="width:'+Math.min(100,Math.round(sp/Math.max(1,b)*100))+'%"></i></div><div class="small muted">'+(sp>b?'تجاوزت الميزانية بـ '+money(sp-b):'المتبقي '+money(b-sp)+' حتى نهاية الشهر')+'</div></div>';
   if(!sp)return h+'<div class="small muted">لم تسجّل مصروفًا بعد. اضغط على بند الميزانية لتسجيل الإجمالي.</div></div>';
   const vals=c.days.map(d=>txSum([d],'out')),mx=Math.max(1,...vals),W=300,H=64,bw=W/vals.length;
@@ -60,7 +60,7 @@ function moneyCard(k){
 }
 function sheetTarget(h){
   const t=tgt(h);const sci=h.sci?SCI[h.sci](P()):null;
-  openSheet('<h3>'+esc(h.t)+'</h3>'+(sci?'<div class="why">'+esc(sci.why)+'</div>':'')+'<div class="field"><label for="tgIn">'+(h.k==='sv'?'ميزانية المصروف الشهرية ('+CUR+')':h.k==='wk'?'المرات في الأسبوع':h.k==='mo'?'المرات في الشهر':(h.dir==='max'?'الحد الأعلى':'الهدف اليومي')+(h.unit?' ('+h.unit+')':''))+'</label><input class="inp bignum" id="tgIn" type="number" inputmode="decimal" min="0" value="'+t+'"></div><div class="row"><button class="btn warn" data-s="reset">الرجوع للمقترح</button><button class="btn" style="flex:1" data-s="save">حفظ</button></div>',{type:'tgt',h});
+  openSheet('<h3>'+esc(h.t)+'</h3>'+(sci?'<div class="why">'+esc(sci.why)+'</div>':'')+'<div class="field"><label for="tgIn">'+(h.k==='sv'?'ميزانية المصروف الشهرية'+(curU()?' ('+curU()+')':''):h.k==='wk'?'المرات في الأسبوع':h.k==='mo'?'المرات في الشهر':(h.dir==='max'?'الحد الأعلى':'الهدف اليومي')+(h.unit?' ('+h.unit+')':''))+'</label><input class="inp bignum" id="tgIn" type="number" inputmode="decimal" min="0" value="'+t+'"></div><div class="row"><button class="btn warn" data-s="reset">الرجوع للمقترح</button><button class="btn" style="flex:1" data-s="save">حفظ</button></div>',{type:'tgt',h});
 }
 function readCfg(){
   const ctx=sheetCtx;const txt=($('#cfgIn')&&$('#cfgIn').value.trim())||'';const name=txt||ctx.cfgPick||null;

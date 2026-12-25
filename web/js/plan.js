@@ -54,7 +54,7 @@ const HABITS=[
  {id:'w2',inc:30,tr:3,slot:'day',k:'num',days:'work',t:'العمل العميق',unit:'دقيقة',step:15,quick:[30,60,90,120],tgt:()=>120,dir:'min',hint:'احجزه في التقويم مسبقًا',p0:15},
  {id:'w3',tr:3,slot:'day',k:'bool',days:'off',t:'عطلة بلا بريد أو رسائل عمل',since:'2026-10-22',p0:10},
  {id:'x9',tr:3,slot:'day',k:'bool',days:'work',t:'تعلم شيء جديد في العمل',o:1,p0:10},
- {id:'m1',tr:4,slot:'pm',k:'sv',days:'all',t:'الالتزام بميزانية الشهر',unit:'ر.ق',step:100,tgt:p=>isMinorAge(p.age)?200:5000,dir:'max',p0:100},
+ {id:'m1',tr:4,slot:'pm',k:'sv',days:'all',t:'الالتزام بميزانية الشهر',get unit(){return curU()},step:100,tgt:p=>budget0(isMinorAge(p.age)),dir:'max',p0:100},
  {id:'m2',tr:4,slot:'pm',k:'bool',days:'all',t:'يوم بلا شراء غير ضروري',since:'2026-10-22',p0:10},
  {id:'g1',inc:10,tr:5,slot:'pm',k:'num',days:'all',t:'القراءة',unit:'صفحة',step:1,quick:[5,10,20],tgt:()=>20,dir:'min',p0:10},
  {id:'g2',tr:5,slot:'day',k:'wk',days:'all',per:1,t:'جلسة مهارة (30 دقيقة)',p0:20},
@@ -68,7 +68,7 @@ const HABITS=[
 const HB={};HABITS.forEach(h=>HB[h.id]=h);
 const trOn=ti=>!(P()&&P().trOff&&P().trOff[ti]);
 const TRK=()=>TRACKS.map((t,i)=>i).filter(trOn);
-const ON=x=>trOn(x.tr)&&!(P()&&P().off&&P().off[x.id]);
+const ON=x=>trOn(x.tr)&&!(P()&&P().off&&P().off[x.id])&&!(x.till&&x.till<TODAY);
 const HL=()=>HABITS.filter(ON);
 const PL=()=>PROJECTS.filter(ON);
 const isDaily=h=>h.k==='num'||h.k==='bool'||h.k==='multi';
@@ -96,7 +96,7 @@ const prayed=(k)=>{const v=V(k,'f1');return Array.isArray(v)?v.filter(Boolean).l
 const CFG={
   wird:{t:'محتوى الورد',opts:['قراءة متتابعة: صفحتان يوميًا','حفظ ومراجعة مقطع قصير','قراءة مع شرح أو تفسير','أذكار وأدعية الصباح']},
   strength:{t:'روتين تمارين القوة',opts:['تمارين وزن الجسم 15 دقيقة (ضغط، قرفصاء، بلانك)','أوزان خفيفة في المنزل','النادي الرياضي','تمارين قوة وتوازن خفيفة']},
-  family:{t:'من تتصل بهم',opts:['الوالدان','الإخوة','الأقارب في مصر','الوالدان والإخوة بالتناوب']},
+  family:{t:'من تتصل بهم',opts:['الوالدان','الإخوة','الأقارب','الوالدان والإخوة بالتناوب']},
   money:{t:'وسيلة تسجيل المصروفات',opts:['تطبيق البنك','ملاحظات الجوال','تطبيق مصروفات','جدول بسيط']},
   book:{t:'الكتاب الحالي',opts:['العادات الذرية — جيمس كلير','العمل العميق — كال نيوبورت','الإنسان يبحث عن المعنى — فيكتور فرانكل','التفكير السريع والبطيء — دانيال كانمان'],pages:true},
   skill:{t:'مهارة هذا الربع',opts:['تحليل البيانات (Excel / Power BI)','الكتابة المقنعة للعروض التجارية','التحدث أمام الجمهور','الذكاء الاصطناعي في العمل','لغة جديدة']}
@@ -114,10 +114,14 @@ const nTxt=n=>Array.isArray(n)?n.join('، '):(n||'');
 function syncCfg(p,sel){const out=Object.assign({},p.cfg||{});HABITS.forEach(h=>{if(!h.cfg||!sel[h.id])return;const f=sel[h.id][0];if(!f){return}const old=out[h.cfg]||{};out[h.cfg]=Object.assign({},old,{name:f});if(old.name&&old.name!==f&&h.cfg==='book')delete out[h.cfg].pages});return out}
 
 // money log: in/out transactions per day with grouped types
-const CUR='ر.ق';
+// the currency and the starting monthly budget (adult, under 18) follow the country of the chosen city; the user sets the real budget
+const CURS={qa:['ر.ق','QAR',5000,200],sa:['ر.س','SAR',5000,200],ae:['د.إ','AED',5000,200],kw:['د.ك','KWD',400,15],bh:['د.ب','BHD',500,20],om:['ر.ع','OMR',500,20],eg:['ج.م','EGP',10000,500],jo:['د.أ','JOD',500,25],xx:['','',1000,50]};
+const curC=()=>CURS[cityRow(cityNow())[0]]||CURS.xx;
+const curU=()=>curC()[LANG==='en'?1:0];
+const budget0=minor=>curC()[minor?3:2];
 const TX=k=>(S.days[k]&&S.days[k].t)||[];
 const txSum=(keys,dir)=>keys.reduce((a,k)=>a+TX(k).filter(t=>t.d===dir).reduce((x,t)=>x+(+t.a||0),0),0);
-const money=n=>fmtN(n)+' '+CUR;
+const money=n=>{const c=curU();return fmtN(n)+(c?' '+c:'')};
 
 // one-off tasks broken into steps, with a suggested week
 const PROJECTS=[

@@ -134,22 +134,29 @@ const CITIES=[['qa','الدوحة','Doha',25.2854,51.531],['qa','الخور','Al
  ['sa','الرياض','Riyadh',24.7136,46.6753],['sa','جدة','Jeddah',21.4858,39.1925],['sa','مكة المكرمة','Makkah',21.3891,39.8579],['sa','المدينة المنورة','Madinah',24.5247,39.5692],['sa','الدمام','Dammam',26.4207,50.0888],
  ['ae','دبي','Dubai',25.2048,55.2708],['ae','أبوظبي','Abu Dhabi',24.4539,54.3773],['ae','الشارقة','Sharjah',25.3463,55.4209],
  ['kw','الكويت','Kuwait City',29.3759,47.9774],['bh','المنامة','Manama',26.2285,50.586],['om','مسقط','Muscat',23.588,58.3829],
- ['eg','القاهرة','Cairo',30.0444,31.2357],['eg','الإسكندرية','Alexandria',31.2001,29.9187],['jo','عمّان','Amman',31.9539,35.9106]];
-const COUNTRY={qa:'قطر',sa:'السعودية',ae:'الإمارات',kw:'الكويت',bh:'البحرين',om:'عُمان',eg:'مصر',jo:'الأردن'};
+ ['eg','القاهرة','Cairo',30.0444,31.2357],['eg','الإسكندرية','Alexandria',31.2001,29.9187],['jo','عمّان','Amman',31.9539,35.9106],
+ // outside the list: no prayer times are shown or used, because times for the wrong city are worse than none
+ ['xx','مدينة أخرى (بلا مواقيت)','Another city (no prayer times)',0,0]];
+const COUNTRY={qa:'قطر',sa:'السعودية',ae:'الإمارات',kw:'الكويت',bh:'البحرين',om:'عُمان',eg:'مصر',jo:'الأردن',xx:'خارج القائمة'};
 const TZ_CITY={'Asia/Qatar':'الدوحة','Asia/Riyadh':'الرياض','Asia/Dubai':'دبي','Asia/Kuwait':'الكويت','Asia/Bahrain':'المنامة','Asia/Muscat':'مسقط','Africa/Cairo':'القاهرة','Asia/Amman':'عمّان'};
-function guessCity(){try{return TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||'الدوحة'}catch(e){return 'الدوحة'}}
+const OTHER=CITIES[CITIES.length-1][1];
+function guessCity(){try{return TZ_CITY[Intl.DateTimeFormat().resolvedOptions().timeZone]||OTHER}catch(e){return OTHER}}
 function cityRow(name){return CITIES.find(c=>c[1]===name)||CITIES[0]}
-function cityNow(){const p=P();return (p&&p.city)||(onb&&onb.city)||guessCity()}
-function prayMethod(cc){const A=window.adhan;if(!A)return null;const M=A.CalculationMethod;const m=cc==='qa'?M.Qatar():cc==='sa'?M.UmmAlQura():cc==='ae'?M.Dubai():cc==='kw'?M.Kuwait():cc==='eg'?M.Egyptian():cc==='bh'?M.Other():M.MuslimWorldLeague();if(cc==='om')m.adjustments={fajr:1,sunrise:0,dhuhr:5,asr:6,maghrib:6,isha:5};if(cc==='jo'){m.ishaAngle=18;m.adjustments={fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:6,isha:0}}
+function cityNow(){const p=P();return (p&&p.city)||(onb&&onb.city)||(S._held&&S._held.city)||guessCity()}
+// Umm al-Qura sets Isha 120 minutes after Maghrib in Ramadan instead of 90 (Saudi Arabia only; Qatar's official Ramadan times keep 90)
+const RMD={};
+function isRamadan(d){const k=keyOf(d);if(RMD[k]==null)try{RMD[k]=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{month:'numeric'}).format(d).replace(/\D/g,'')==='9'}catch(e){RMD[k]=false}return RMD[k]}
+function prayMethod(cc,d){const A=window.adhan;if(!A||cc==='xx')return null;const M=A.CalculationMethod;const m=cc==='qa'?M.Qatar():cc==='sa'?M.UmmAlQura():cc==='ae'?M.Dubai():cc==='kw'?M.Kuwait():cc==='eg'?M.Egyptian():cc==='bh'?M.Other():M.MuslimWorldLeague();if(cc==='sa'&&d&&isRamadan(d))m.ishaInterval=120;if(cc==='om')m.adjustments={fajr:1,sunrise:0,dhuhr:5,asr:6,maghrib:6,isha:5};if(cc==='jo'){m.ishaAngle=18;m.adjustments={fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:6,isha:0}}
   // Bahrain (2 Dec 2026): Ministry of Justice and Islamic Affairs angles (Fajr 18.5°, Isha 18°) with small safety minutes; matches the
   // timetable published as the ministry's (tawkit.net, Muharraq) to the minute on 2 Dec and 29 Jun, Fajr at most 1 minute later.
   if(cc==='bh'){m.fajrAngle=18.5;m.ishaAngle=18;m.adjustments={fajr:3,sunrise:0,dhuhr:0,asr:1,maghrib:1,isha:0}}return m}
 const CTZ={qa:'Asia/Qatar',sa:'Asia/Riyadh',ae:'Asia/Dubai',kw:'Asia/Kuwait',bh:'Asia/Bahrain',om:'Asia/Muscat',eg:'Africa/Cairo',jo:'Asia/Amman'};
 function hIn(dt,tz){try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const g=t=>+p.find(x=>x.type===t).value;return (g('hour')%24)+g('minute')/60}catch(e){return dt.getHours()+dt.getMinutes()/60}}
+// outside the listed cities CTZ has no entry, so the phone's own clock is used
 const nowH=()=>hIn(new Date(),CTZ[cityRow(cityNow())[0]]);
 const PRAY_C={};
 function PRAY_H(day){const d=day?new Date(day+'T12:00:00'):new Date(),key=cityNow()+'|'+d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();if(PRAY_C[key])return PRAY_C[key];
-  const c=cityRow(cityNow()),m=prayMethod(c[0]),tz=CTZ[c[0]];let h=c[0]==='qa'?PRAY_M[d.getMonth()]:null;
+  const c=cityRow(cityNow()),m=prayMethod(c[0],d),tz=CTZ[c[0]];let h=c[0]==='qa'?PRAY_M[d.getMonth()]:null;
   if(m){try{const t=new window.adhan.PrayerTimes(new window.adhan.Coordinates(c[3],c[4]),d,m);h=['fajr','dhuhr','asr','maghrib','isha'].map(k=>hIn(t[k],tz))}catch(e){}}
   if(!h)return null;
   return PRAY_C[key]=h}
@@ -186,7 +193,6 @@ function remindersCard(){
   if(!items.length)return '<div class="card remind ok"><div class="rhead">'+icon('bell')+'<span>لا تذكيرات الآن</span></div></div>';
   const btn=x=>'<button class="ritem" '+(x.review?'data-act="review"':x.goto?'data-goto="'+x.goto+'"':'data-cat="'+x.cat+'"')+'><span class="rdot" style="background:'+(x.cat!=null?tc(x.cat):'var(--gold)')+'"></span><span>'+esc(x.t)+'</span></button>';
   return '<div class="card remind"><button class="rhead" data-act="remToggle" aria-expanded="'+remOpen+'">'+icon('bell')+'<span class="rtitle">'+(remOpen?'تذكيرات الآن':esc(items[0].t))+'</span><span class="pill off num">'+items.length+'</span>'+icon('chev','chev'+(remOpen?' up':''))+'</button>'+(remOpen?'<div class="rlist">'+items.slice(0,8).map(btn).join('')+'</div>':'')+'</div>';
-  return '<div class="card remind"><div class="row spread"><b>تذكيرات الآن</b><span class="pill off num">'+items.length+'</span></div><div class="rlist">'+items.slice(0,5).map(x=>'<button class="ritem" '+(x.review?'data-act="review"':x.goto?'data-goto="'+x.goto+'"':'data-cat="'+x.cat+'"')+'>'+(x.cat!=null?'<span class="rdot" style="background:'+tc(x.cat)+'"></span>':'<span class="rdot" style="background:var(--gold)"></span>')+'<span>'+esc(x.t)+'</span></button>').join('')+'</div>'+(items.length>5?'<div class="small muted">و'+(items.length-5)+' أخرى</div>':'')+'</div>';
 }
 let xoptOpen=false,catF='all';
 // encouraging centre messages in simple fusha; the wording changes from day to day, never within a day

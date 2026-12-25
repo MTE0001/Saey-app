@@ -1,5 +1,5 @@
 // the version shown at the bottom of the profile page; raise it with every published change
-const APP_VER='1.5.1';
+const APP_VER='1.6.0';
 // views/common.js: DOM helpers ($, esc), the landing page and the onboarding steps.
 // All user text is passed through esc() before it reaches innerHTML.
 // ---------- ui helpers ----------
@@ -16,7 +16,7 @@ function header(){
   $('#dateRow').hidden=!showDate;$('#dayMeterWrap').hidden=!showDate||cat<0;
   const hub=tab==='today'&&cat<0;$('#lvlBox').hidden=ob||tab==='today';$('#xpWrap').hidden=ob;$('#localIco').hidden=true;$('#profBtn').hidden=ob;if(!ob){const nk=(P().nick||'').trim();$('#profBtn').innerHTML=nk?'<span class="avatar">'+esc(nk.charAt(0))+'</span>':icon('user');$('#profBtn').classList.toggle('sel',tab==='profile')}if(!$('#localIco').innerHTML)$('#localIco').innerHTML=icon('cloudoff');
   if(ob)return;
-  const xp=xpTotal(),dd0=doneDays(),lv=levelOf(dd0),nx=LV_D[lv+1],lp=nx?Math.round((dd0-LV_D[lv])/(nx-LV_D[lv])*100):100;
+  const xp=xpTotal(),dd0=doneDays(),lv=lvNow(),nx=LV_D[lv+1],lp=lvPct(dd0,lv);
   $('#lvlPill').innerHTML=icon('star')+'<span>'+(lv+1)+'</span><i class="lvbar"><i style="width:'+lp+'%"></i></i>';$('#lvlPill').setAttribute('aria-label','المستوى '+(lv+1)+'، '+fmtN(xp)+' نقطة');$('#lvlPill').title=LV_NAME[lv];
   const st=totalStreak();$('#streak').innerHTML=FLAME+st;$('#streak').title='أيام مكتملة متتالية ('+dayTh()+'% فأكثر)';
   $('#xpTxt').textContent=un(xp,'نقطة');
@@ -45,7 +45,7 @@ function viewLanding(){
 function onbFrom(p){return{reg:null,step:1,nick:p.nick||'',sex:p.sex,age:p.age,work:p.work.slice(),targets:Object.assign({},p.targets||{}),off:Object.assign({},p.off||{}),cfg:Object.assign({},p.cfg||{}),sel:JSON.parse(JSON.stringify(p.sel||{})),trOff:Object.assign({},p.trOff||{}),xoff:Object.assign({},p.xoff||{}),pts:Object.assign({},p.pts||{}),offFor:isMinorAge(p.age)}}
 function tgtFor(h,p,t){const o=t[h.id];return o!=null?o:(h.tgt?h.tgt(p):h.tgtW?h.tgtW(p):h.per)}
 // '' when the track has a core daily item (not a limit that only counts once logged) for both work days and days off; otherwise the uncovered day type
-function coverGap(ti,off,work){const ty=[];if(work.length)ty.push('work');if(work.length<7)ty.push('off');return ty.find(t=>!HABITS.some(h=>h.tr===ti&&!off[h.id]&&isDaily(h)&&!oBase(h)&&!(h.k==='num'&&h.dir==='max')&&(h.days==='all'||h.days===t)))||''}
+function coverGap(ti,off,work){const ty=[];if(work.length)ty.push('work');if(work.length<7)ty.push('off');return ty.find(t=>!HABITS.some(h=>h.tr===ti&&!off[h.id]&&isDaily(h)&&!oBase(h)&&!h.till&&!(h.k==='num'&&h.dir==='max')&&(h.days==='all'||h.days===t)))||''}
 function freqTxt(h){const d=h.days==='all'?'يومي':h.days==='work'?'يومي · أيام '+WORK():'يومي · في العطلة';if(h.k==='sv')return 'شهري · ميزانية المصروف';if(h.k==='wk')return 'أسبوعي';if(h.k==='mo')return 'شهري';return d}
 function trackField(){
   const tr=onb.trOff||(onb.trOff={});const m=isMinorAge(onb.age);
@@ -93,10 +93,10 @@ function viewOnboard(){
   TRACKS.forEach((name,ti)=>{
     if(onb.trOff&&onb.trOff[ti])return;
     h+='<div class="card ed" style="--tc:'+tc(ti)+'"><div class="row">'+badge(ti,1)+'<div><b class="edn">'+name+'</b><div class="small muted">'+GOALS[ti]+'</div></div></div>';
-    HABITS.filter(x=>x.tr===ti).forEach(x=>{
+    HABITS.filter(x=>x.tr===ti&&!x.till).forEach(x=>{
       const off=!!onb.off[x.id];const sci=x.sci?SCI[x.sci](pp):null;let ctl='';
       if(x.k==='num'||x.id==='s4'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="decimal" min="0" step="'+(x.step||1)+'" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+(x.dir==='max'?'حد أعلى ':'')+uw(v,x.unit)+'</span></span>'}
-      else if(x.k==='sv'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="0" step="100" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">ر.ق ميزانية</span></span>'}
+      else if(x.k==='sv'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="0" step="100" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+L((curU()+' ميزانية').trim(),(curU()+' budget').trim())+'</span></span>'}
       else if(x.k==='wk'||x.k==='mo'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="1" max="31" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+uw(v,'مرة')+(x.k==='wk'?' أسبوعيًا':' شهريًا')+'</span></span>'}
       let cf='';if(x.cfg&&CFG[x.cfg]){const c=onb.cfg[x.cfg];cf='<input class="inp ecf" list="dl-'+x.cfg+'" data-obc="'+x.cfg+'" placeholder="'+esc(CFG[x.cfg].t)+': اختر أو اكتب" value="'+esc(c?c.name:'')+'"><datalist id="dl-'+x.cfg+'">'+CFG[x.cfg].opts.map(o=>'<option value="'+esc(o)+'">').join('')+'</datalist>'}
       h+='<div class="erow'+(off?' off':'')+'"><button class="etg" data-ob="off" data-v="'+x.id+'" aria-pressed="'+!off+'" aria-label="تفعيل '+esc(x.t)+'"><span class="box">'+CHECK+'</span></button><div class="t"><span class="lbl">'+esc(x.t)+'</span><span class="sub">'+freqTxt(x)+' · '+(isOpt(x)?'اختياري':'أساسي')+' · '+un(onb.pts&&onb.pts[x.id]!=null?onb.pts[x.id]:ptsDef(x.id),'نقطة')+(x.k==='multi'?' لكل صلاة':'')+'</span>'+(x.k==='multi'&&onb.sex==='f'&&!off?'<span class="sub">في أيام العذر الشرعي، سجّلي الصلوات كأنها مكتملة.</span>':'')+(sci&&!off?'<details><summary>لماذا هذا الرقم؟</summary><div class="why">'+esc(sci.why)+'</div></details>':'')+'</div>'+(off?'':ctl)+'</div>';

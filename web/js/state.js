@@ -17,6 +17,16 @@ function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S));return true}cat
 // every change goes through here; the id names what changed (kept for the future Android storage)
 function persist(id,data){lsSave()}
 const P=()=>S.profile;
+// ---------- results kept per day and per week ----------
+// Points, levels, streaks and milestones look at every saved day on every tap. A day's result depends only on what was
+// logged that day and on the plan, so it is computed once and reused until that day's record or the plan changes.
+// setDay always stores a new object for the day, so comparing the object is enough to notice a change.
+const dcD=new Map(),dcW=new Map();let dcP=null,dcV='',dcSig='';
+function dcSync(){const p=P();if(p===dcP&&variant===dcV)return;dcP=p;dcV=variant;
+  const s=p?JSON.stringify([variant,p.age,p.sex,p.start,p.first,p.work,p.dayTh,p.targets,p.off,p.trOff,p.pts,p.tHist,p.custom]):'';
+  if(s!==dcSig){dcSig=s;dcD.clear();dcW.clear()}}
+function dcDay(k){dcSync();const d=S.days[k];let e=dcD.get(k);if(!e||e.d!==d){e={d,cat:[]};dcD.set(k,e)}return e}
+function dcWeek(w){dcSync();const ds=weekDays(w);let e=dcW.get(ds[0]);if(!e||ds.some((k,i)=>e.r[i]!==S.days[k])){e={r:ds.map(k=>S.days[k]),cat:[]};dcW.set(ds[0],e)}return e}
 const isWork=k=>{const p=P();return !!(p&&p.work||[]).includes(parse(k).getDay())};
 // an item with a start date (since) does not exist before it; one with optTill was optional up to that day and core after it
 const live=(h,k)=>!h.since||k>=h.since;
@@ -44,8 +54,10 @@ const budgetPace=()=>{const c=cycle();return tgt(HB.m1)*Math.min(c.days.length,m
 const saveMet=()=>budgetOk()&&TODAY>=cycle().end;
 // a limit item (like screen time) only counts toward a track once it is logged
 const cdItem=(h,k)=>!(h.k==='num'&&h.dir==='max'&&(V(k,h.id)==null||V(k,h.id)===''));
-function catDay(ti,k){if(!trOnK(ti,k))return null;const l=HLK(k).filter(h=>h.tr===ti&&isDaily(h)&&!isOpt(h,k)&&sched(h,k)&&cdItem(h,k));return l.length?l.every(h=>done(h,k)):null}
-function catWeek(ti,k){
+function catDay(ti,k){const c=dcDay(k).cat;return c[ti]!==undefined?c[ti]:(c[ti]=catDay0(ti,k))}
+function catDay0(ti,k){if(!trOnK(ti,k))return null;const l=HLK(k).filter(h=>h.tr===ti&&isDaily(h)&&!isOpt(h,k)&&sched(h,k)&&cdItem(h,k));return l.length?l.every(h=>done(h,k)):null}
+function catWeek(ti,k){const c=dcWeek(k).cat;return c[ti]!==undefined?c[ti]:(c[ti]=catWeek0(ti,k))}
+function catWeek0(ti,k){
   const days=weekDays(k);if(!trOnK(ti,days[6]))return null;const l=HLK(days[6]).filter(h=>h.tr===ti&&!h.o&&h.k!=='mo'&&h.k!=='sv'&&(!isDaily(h)||reqDays(h,days).length));if(!l.length)return null;
   return l.every(h=>{const c=cnt(h,days);if(h.k==='wk')return c>=per(h);if(h.per)return c>=h.per;const rd=reqDays(h,days);return cnt(h,rd)>=Math.round(rd.length*0.85)});
 }
@@ -100,14 +112,14 @@ function prayRender(ctx){const b=pts('f1'),opt=[[1,'تمت الصلاة',b],[2,'
   openSheet(h,ctx)}
 function xpTotal(){
   if(!P())return 0;let xp=0;const ws=new Set(),ms={};
-  Object.keys(S.days).forEach(k=>{if(k>TODAY)return;ws.add(weekStart(k));
-    HLK(k).forEach(h=>{if(h.k==='multi')xp+=prayPts(k);else if(isDaily(h)){if((sched(h,k)||V(k,h.id)!=null)&&cdItem(h,k))xp+=Math.round(pts(h.id,k)*prog(h,k))}else if(h.k==='mo'&&V(k,h.id)){const m=k.slice(0,7)+h.id;ms[m]=(ms[m]||0)+1}});
-    if(dayDone(k))xp+=pts('bDone',k);if(V(k,'_ch'))xp+=CH_PTS;xp+=tdXp(k);
-    for(let t=0;t<8;t++)if(catDay(t,k))xp+=pts('bDay',k);
+  Object.keys(S.days).forEach(k=>{if(k>TODAY)return;ws.add(weekStart(k));xp+=dayXp(k);
+    const e=dcDay(k);if(!e.mo)e.mo=HLK(k).filter(h=>h.k==='mo'&&V(k,h.id)).map(h=>h.id);
+    e.mo.forEach(id=>{const m=k.slice(0,7)+id;ms[m]=(ms[m]||0)+1});
   });
   Object.keys(S.weeks).forEach(w=>ws.add(w));
-  ws.forEach(w=>{const days=weekDays(w);HLK(days[6]).filter(h=>h.k==='wk').forEach(h=>{const t=Math.max(1,per(h,w));xp+=Math.round(pts(h.id,days[6])*Math.min(cnt(h,days),t)/t)});
-    for(let t=0;t<8;t++)if(catWeek(t,w))xp+=pts('bWeek');const wk=S.weeks[w];if(wk){xp+=pts('bPri')*wk.done.filter(Boolean).length;if(wk.rev)xp+=pts('bRev')}});
+  ws.forEach(w=>{const e=dcWeek(w);if(e.xp===undefined){const days=weekDays(w);e.xp=0;HLK(days[6]).filter(h=>h.k==='wk').forEach(h=>{const t=Math.max(1,per(h,w));e.xp+=Math.round(pts(h.id,days[6])*Math.min(cnt(h,days),t)/t)});
+      for(let t=0;t<8;t++)if(catWeek(t,w))e.xp+=pts('bWeek')}
+    xp+=e.xp;const wk=S.weeks[w];if(wk){xp+=pts('bPri')*wk.done.filter(Boolean).length;if(wk.rev)xp+=pts('bRev')}});
   Object.keys(ms).forEach(m=>{const h=HB[m.slice(7)];if(!h)return;const t=Math.max(1,per(h));xp+=Math.round(pts(h.id)*Math.min(ms[m],t)/t)});
   Object.keys(S.proj).forEach(k=>{xp+=pts(k.split('_')[0])});
   for(let t=0;t<8;t++)if(catMonth(t))xp+=pts('bMonth');
@@ -133,7 +145,7 @@ function maybePrompt(){clearTimeout(promptT);promptT=setTimeout(()=>{if(Date.now
 },700)}
 const prayersAll=k=>!ONK(HB.f1,k)||prayed(k)>=HB.f1.parts.length;
 // a day is complete when the day's share reaches the threshold and all five prayers are logged
-const dayDone=k=>dailyReq(k).length>0&&dayRatio(k)>=dayTh(k)/100-1e-9&&prayersAll(k);
+const dayDone=k=>{const e=dcDay(k);return e.done!==undefined?e.done:(e.done=dailyReq(k).length>0&&dayRatio(k)>=dayTh(k)/100-1e-9&&prayersAll(k))};
 const dailyReq=k=>HLK(k).filter(h=>sched(h,k)&&isDaily(h)&&!isOpt(h,k)&&cdItem(h,k));
 const dailyOpt=k=>HLK(k).filter(h=>sched(h,k)&&isDaily(h)&&isOpt(h,k));
 // weight of an item in the day's share: its points (prayers count at the plain prayer value)
@@ -144,7 +156,8 @@ function prog(h,k){const v=V(k,h.id);if(h.k==='multi')return Array.isArray(v)?Ma
   if(h.k==='num'){if(v==null||v==='')return h.dir==='max'?1:0;const t=tgt(h,k);if(h.dir==='max'){if(+v<=t)return 1;return t>0?Math.max(0,1-(+v-t)/t):0}return t>0?Math.max(0,Math.min(1,+v/t)):1}
   return V(k,h.id)?1:0}
 // optional items fill the gap left by mandatory ones; the share stops at 100%
-function dayRatio(k){const r=dailyReq(k);const tw=tdW(k),den=r.reduce((a,h)=>a+hW(h,k),0)+tw.den;if(!den)return 0;const num=r.concat(dailyOpt(k)).reduce((a,h)=>a+hW(h,k)*prog(h,k),0)+tw.num;return Math.min(1,num/den)}
+function dayRatio(k){const e=dcDay(k);return e.ratio!==undefined?e.ratio:(e.ratio=dayRatio0(k))}
+function dayRatio0(k){const r=dailyReq(k);const tw=tdW(k),den=r.reduce((a,h)=>a+hW(h,k),0)+tw.den;if(!den)return 0;const num=r.concat(dailyOpt(k)).reduce((a,h)=>a+hW(h,k)*prog(h,k),0)+tw.num;return Math.min(1,num/den)}
 function isPaused(k){return false}
 // a paused day is skipped; one missed day per calendar week is forgiven automatically
 function streak(test){let k=TODAY,n=0;const used=new Set(),f0=Object.keys(S.days).sort()[0]||TODAY;if(test(k)!==true)k=addDays(k,-1);for(let i=0;i<400;i++){if(isPaused(k)){k=addDays(k,-1);continue}const r=test(k);if(r===null){k=addDays(k,-1);continue}if(!r){const w=weekStart(k);if(used.has(w)||addDays(k,-1)<f0)break;used.add(w);k=addDays(k,-1);continue}n++;k=addDays(k,-1)}return n}

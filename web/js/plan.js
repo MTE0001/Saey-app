@@ -169,5 +169,7 @@ function coreW(n){if(LANG==='en')return n+' core items';n=Math.abs(+n);const m=n
 function uw(n,u){if(LANG==='en'){const e=EN_U[u];if(!e)return u||'';return Math.abs(+n)===1?e[0]:e[1]}const f=UF[u];if(!f)return u||'';n=Math.abs(+n);if(n%1)return f[1];const m=n%100;if(n===0||(m>=3&&m<=10))return f[1];if(m>=11)return f[2];return f[0]}
 const un=(n,u)=>(LANG!=='en'&&Math.abs(+n)===2&&UF[u])?(u.endsWith('ة')?u.slice(0,-1)+'تان':u+'ان'):(LANG!=='en'&&Math.abs(+n)===1&&UF[u])?u+(u.endsWith('ة')?' واحدة':' واحد'):fmtN(n)+' '+uw(n,u);
 let TODAY=keyOf(new Date());
-const weekStart=k=>addDays(k,-parse(k).getDay());
-const weekDays=k=>{const s=weekStart(k);return[0,1,2,3,4,5,6].map(i=>addDays(s,i))};
+// both are pure and called thousands of times per render, so each result is kept (callers never change the array)
+const wsM=new Map(),wdM=new Map();
+const weekStart=k=>{let s=wsM.get(k);if(!s){s=addDays(k,-parse(k).getDay());wsM.set(k,s)}return s};
+const weekDays=k=>{const s=weekStart(k);let a=wdM.get(s);if(!a){a=[0,1,2,3,4,5,6].map(i=>addDays(s,i));wdM.set(s,a)}return a};

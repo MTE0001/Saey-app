@@ -36,7 +36,8 @@ function bestRun(){const ks=dkeys();if(!ks.length)return 0;let best=0,run=0;cons
 const bestStreak=()=>Math.max((P()&&P().bestStreak)||0,bestRun(),totalStreak());
 
 // points earned on one day
-function dayXp(k){let xp=0;HLK(k).forEach(h=>{if(h.k==='multi')xp+=prayPts(k);else if(isDaily(h)){if((sched(h,k)||V(k,h.id)!=null)&&cdItem(h,k))xp+=Math.round(pts(h.id,k)*prog(h,k))}});if(dayDone(k))xp+=pts('bDone',k);for(let t=0;t<8;t++)if(catDay(t,k))xp+=pts('bDay',k);if(V(k,'_ch'))xp+=CH_PTS;xp+=tdXp(k);return xp}
+function dayXp(k){const e=dcDay(k);return e.pts!==undefined?e.pts:(e.pts=dayXp0(k))}
+function dayXp0(k){let xp=0;HLK(k).forEach(h=>{if(h.k==='multi')xp+=prayPts(k);else if(isDaily(h)){if((sched(h,k)||V(k,h.id)!=null)&&cdItem(h,k))xp+=Math.round(pts(h.id,k)*prog(h,k))}});if(dayDone(k))xp+=pts('bDone',k);for(let t=0;t<8;t++)if(catDay(t,k))xp+=pts('bDay',k);if(V(k,'_ch'))xp+=CH_PTS;xp+=tdXp(k);return xp}
 
 // milestones: lifetime totals that are collected once and never lost
 const sumV=id=>dkeys().reduce((a,k)=>a+(+V(k,id)||0),0);

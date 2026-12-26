@@ -44,7 +44,7 @@ const P=()=>S.profile;
 // setDay always stores a new object for the day, so comparing the object is enough to notice a change.
 const dcD=new Map(),dcW=new Map();let dcP=null,dcV='',dcSig='';
 function dcSync(){const p=P();if(p===dcP&&variant===dcV)return;dcP=p;dcV=variant;syncCustom();
-  const s=p?JSON.stringify([variant,p.age,p.sex,p.start,p.first,p.work,p.dayTh,p.targets,p.off,p.trOff,p.pts,p.tHist,p.custom]):'';
+  const s=p?JSON.stringify([variant,p.age,p.sex,p.start,p.first,p.work,p.dayTh,p.targets,p.off,p.trOff,p.pts,p.tHist,p.custom,p.uz,p.ram,p.hjAdj]):'';
   if(s!==dcSig){dcSig=s;dcD.clear();dcW.clear()}}
 function dcDay(k){dcSync();const d=S.days[k];let e=dcD.get(k);if(!e||e.d!==d){e={d,cat:[]};dcD.set(k,e)}return e}
 function dcWeek(w){dcSync();const ds=weekDays(w);let e=dcW.get(ds[0]);if(!e||ds.some((k,i)=>e.r[i]!==S.days[k])){e={r:ds.map(k=>S.days[k]),cat:[]};dcW.set(ds[0],e)}return e}
@@ -53,7 +53,7 @@ const isWork=k=>{const p=P();return !!(p&&p.work||[]).includes(parse(k).getDay()
 const live=(h,k)=>(!h.since||k>=h.since)&&(!h.till||k<=h.till);
 // the user's own items also have an end; a weekly one belongs to every week it was live in
 const cuLive=(h,k)=>h.k==='wk'?weekDays(k)[6]>=h.since&&(!h.till||weekStart(k)<=h.till):live(h,k);
-const sched=(h,k)=>live(h,k)&&(h.days==='all'||(h.days==='work')===isWork(k));
+const sched=(h,k)=>live(h,k)&&!((h.id==='f1'||h.id==='rf')&&excused(k))&&(h.days==='all'||(h.days==='work')===isWork(k));
 // teens: the TEEN_OPT items are optional from the day after this change (or from the first day, for anyone who starts later)
 const teenLite=k=>{if(variant!=='m')return false;const p=P(),f=(p&&(p.first||p.start))||TODAY;return (k||TODAY)>=(f>='2026-12-02'?f:'2026-12-03')};
 const oBase=h=>!!h.o||(variant==='m'&&TEEN_OPT.includes(h.id));
@@ -65,7 +65,7 @@ const tgtNow=h=>{const o=P().targets&&P().targets[h.id];return o!=null?o:(h.tgt?
 // targets in force on a past day: tHist keeps the targets of each finished period (till = its last day)
 const hAt=k=>{const H=P()&&P().tHist;if(!k||!H||!H.length)return null;for(const e of H)if(k<=e.till)return e;return null};
 const tgt=(h,k)=>{const e=hAt(k);if(e&&e.t&&e.t[h.id]!=null)return e.t[h.id];return tgtNow(h)};
-const offAt=k=>{const e=hAt(k);return e&&e.off?e:P()};const trOnK=(ti,k)=>{const s=offAt(k);return !(s&&s.trOff&&s.trOff[ti])};const ONK=(x,k)=>{const s=offAt(k);return trOnK(x.tr,k)&&!(s&&s.off&&s.off[x.id])&&(!x.cu||cuLive(x,k))};const HLK=k=>HABITS.filter(x=>ONK(x,k));
+const offAt=k=>{const e=hAt(k);return e&&e.off?e:P()};const trOnK=(ti,k)=>{const s=offAt(k);return !(s&&s.trOff&&s.trOff[ti])};const ONK=(x,k)=>{const s=offAt(k);return trOnK(x.tr,k)&&!(s&&s.off&&s.off[x.id])&&(!x.cu||cuLive(x,k))&&(!x.rm||ramK(k)||V(k,x.id)!=null)};const HLK=k=>HABITS.filter(x=>ONK(x,k));
 const per=(h,k)=>(h.k==='wk'||h.k==='mo')?tgt(h,k):h.per;
 function done(h,k){if(h.k==='sv')return false;const v=V(k,h.id);if(h.k==='multi')return Array.isArray(v)&&v.filter(Boolean).length===h.parts.length;if(h.k==='num'){if(v==null||v==='')return h.dir==='max';return h.dir==='max'?v<=tgt(h,k):v>=tgt(h,k)}return !!v}
 // monthly saving: income minus spending over the month so far
@@ -107,9 +107,10 @@ const prDec=v=>{const n=v===true?1:(+v||0);return n>4?{l:n-4,j:true}:{l:n,j:fals
 const prEnc=(l,j)=>l?l+(j?4:0):0;
 function prayOne(v,k){const d=prDec(v);if(!d.l)return 0;return (d.j?pts('f1',k)*pts('pJm',k):pts('f1',k))+(d.l>=2?pts('pAz',k):0)+(d.l>=3?pts('pSn',k):0)}
 function prayPts(k){const v=V(k,'f1');return Array.isArray(v)?v.reduce((a,x)=>a+prayOne(x,k),0):0}
-function prayBtn(p,i,val){const d=prDec(val);
-  return '<button class="pray'+(d.j?' jm':'')+'" data-pr="'+i+'" aria-pressed="'+!!d.l+'" style="--pc:'+PRAY_COL[i]+'" title="اضغط مطولًا للتفاصيل"><span class="pic"><svg viewBox="0 0 24 24" aria-hidden="true">'+PRAY_IC[i]+'</svg></span>'+p+(d.l?'<span class="plv" aria-hidden="true">'+(d.j?'<b>27×</b>':'')+(d.l>=2?'<i></i>':'')+(d.l>=3?'<i></i>':'')+'</span>':'')+'</button>'}
-function prEarly(i){if(dayTick())return true;if(cur!==TODAY)return false;const v=(V(cur,'f1')||[])[i];if(v)return false;const h=nowH(),PH=PRAY_H();if(!PH)return false;const t=PH[i];if(h>=t-1/3)return false;const hh=Math.floor(t),mm=Math.round((t-hh)*60);toast(LANG==='en'?trS(HB.f1.parts[i])+' is at '+hh+':'+String(mm).padStart(2,'0'):'وقت '+HB.f1.parts[i]+' '+hh+':'+String(mm).padStart(2,'0'),null,2600);return true}
+// at: the prayer's time that day (hours), now: its time has begun and it is the current one
+function prayBtn(p,i,val,k,at,now){const d=prDec(val);
+  return '<button class="pray'+(d.j?' jm':'')+(now?' now':'')+'" data-pr="'+i+'" aria-pressed="'+!!d.l+'" style="--pc:'+PRAY_COL[i]+'" title="اضغط مطولًا للتفاصيل"><span class="pic"><svg viewBox="0 0 24 24" aria-hidden="true">'+PRAY_IC[i]+'</svg></span><span class="pnm">'+(k?prN(i,k):p)+'</span>'+(at?'<bdi class="ptm num" dir="ltr">'+clk(at)+'</bdi>':'')+(d.l?'<span class="plv" aria-hidden="true">'+(d.j?'<b>27×</b>':'')+(d.l>=2?'<i></i>':'')+(d.l>=3?'<i></i>':'')+'</span>':'')+'</button>'}
+function prEarly(i){if(dayTick())return true;if(cur!==TODAY)return false;const v=(V(cur,'f1')||[])[i];if(v)return false;const h=nowH(),PH=PRAY_H();if(!PH)return false;const t=PH[i];if(h>=t-1/3)return false;toast(L('وقت '+prN(i,TODAY)+' '+clk(t),prN(i,TODAY)+' is at '+clk(t)),null,2600);return true}
 function prayPop(i,el){if(prEarly(i))return;closePop();
   // four options stacked right above the thumb; the nearest one is the plain prayer
   const opts=[[1,'صلاة'],[2,'مع الأذكار'],[3,'مع السنة'],[5,'جماعة']];
@@ -171,7 +172,7 @@ function maybePrompt(){clearTimeout(promptT);promptT=setTimeout(()=>{if(Date.now
     if(dr){openSheet('<h3>'+icon('check')+' '+L('احفظ تقدمك','Keep your progress safe')+'</h3><div class="why">'+(dd>=7?L('أكملت '+un(dd,'يوم')+'، أحسنت.','You completed '+un(dd,'يوم')+'. Well done.'):L('أكملت أول يوم، أحسنت.','You completed your first day. Well done.'))+' '+L('بياناتك محفوظة على هذا الجوال فقط. شغّل نسخة يومية في Google Drive الخاص بك، لتسترجع تقدمك إن غيّرت جوالك.','Your data is only on this phone. Turn on a daily copy in your own Google Drive, so you can get your progress back on a new phone.')+'</div><button class="btn full" data-fun="gdOn">'+L('نسخة تلقائية في Google Drive','Automatic copy in Google Drive')+'</button><div class="row wrap"><button class="btn ghost" data-s="closeInfo">'+L('لاحقًا','Later')+'</button><button class="btn ghost" style="flex:1" data-s="doExport">'+L('تنزيل ملف','Download a file')+'</button></div>',{type:'info'});return}
     openSheet('<h3>'+icon('check')+' احفظ نسخة من تقدمك</h3><div class="why">'+(dd>=7?'أكملت '+un(dd,'يوم')+'، أحسنت.':'أكملت أول يوم، أحسنت.')+' بياناتك محفوظة على هذا الجهاز؛ نزّل نسخة احتياطية لتسترجع تقدمك إن غيّرت جوالك.</div><div class="row"><button class="btn ghost" data-s="closeInfo">لاحقًا</button><button class="btn" style="flex:1" data-s="doExport">تنزيل نسخة احتياطية</button></div>',{type:'info'})}
 },700)}
-const prayersAll=k=>!ONK(HB.f1,k)||prayed(k)>=HB.f1.parts.length;
+const prayersAll=k=>!ONK(HB.f1,k)||excused(k)||prayed(k)>=HB.f1.parts.length;
 // a day is complete when the day's share reaches the threshold and all five prayers are logged
 const dayDone=k=>{const e=dcDay(k);return e.done!==undefined?e.done:(e.done=dailyReq(k).length>0&&dayRatio(k)>=dayTh(k)/100-1e-9&&prayersAll(k))};
 const dailyReq=k=>HLK(k).filter(h=>sched(h,k)&&isDaily(h)&&!isOpt(h,k)&&cdItem(h,k));
@@ -243,6 +244,8 @@ function cleanBackup(d){
   if(p.tHist!=null)p.tHist=Array.isArray(p.tHist)?p.tHist.filter(e=>isObj(e)&&typeof e.till==='string'&&isKey(e.till)).map(e=>{const r=Object.assign({},e,{t:nums(e.t)});if(e.th!=null)r.th=num(e.th,1,100)||80;['off','trOff'].forEach(k=>{if(e[k]!=null)r[k]=flags(e[k])});if(e.pts!=null)r.pts=nums(e.pts);return r}):[];
   if(p.tasks!=null)p.tasks=p.tasks.filter(isObj).map(t=>{const r=Object.assign({},t,{id:ident(t.id)?t.id:newId(),t:str(t.t,200),c:num(t.c,0,2)||0,rp:['once','day','wk','mo'].includes(t.rp)?t.rp:'once',d:typeof t.d==='string'&&isKey(t.d)?t.d:TODAY,tm:typeof t.tm==='string'&&/^\d{2}:\d{2}$/.test(t.tm)?t.tm:'00:00',rem:t.rem==null?null:num(t.rem,0,1440)});
     if(t.cr!=null&&!(typeof t.cr==='string'&&isKey(t.cr)))r.cr=r.d;if(t.n!=null)r.n=str(t.n,500);if(t.wd!=null||r.rp==='wk')r.wd=(Array.isArray(t.wd)?t.wd:[]).filter(x=>Number.isInteger(x)&&x>=0&&x<7);if(t.md!=null)r.md=num(t.md,1,31)||1;return r}).filter(t=>t.t);
+  if(p.uz!=null)p.uz=(Array.isArray(p.uz)?p.uz:[]).filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&isKey(x[0])).map(x=>[x[0],typeof x[1]==='string'&&isKey(x[1])?x[1]:null]);
+  if(p.hjAdj!=null&&![-1,0,1].includes(p.hjAdj))delete p.hjAdj;if(p.ram!=null&&p.ram!=='off')delete p.ram;if(p.suh!=null&&!(p.suh=num(p.suh,0,180)))delete p.suh;if(p.tzOk!=null)p.tzOk=str(p.tzOk,60);
   if(p.custom!=null){const seen={};p.custom=(Array.isArray(p.custom)?p.custom:[]).filter(c=>isObj(c)&&/^u[a-z0-9]{1,24}$/.test(c.id)&&!seen[c.id]&&(seen[c.id]=1)&&str(c.t,60).trim()&&Number.isInteger(c.tr)&&c.tr>=0&&c.tr<8&&['bool','num','wk'].includes(c.k)).map(c=>{const r={id:c.id,t:str(c.t,60),tr:c.tr,k:c.k,days:['work','off'].includes(c.days)&&c.k!=='wk'?c.days:'all',o:c.o||c.k==='wk'?1:0,since:typeof c.since==='string'&&isKey(c.since)?c.since:TODAY};
     if(c.k!=='bool')r.tgt=num(c.tgt,c.k==='wk'?1:.1,c.k==='wk'?7:1e5)||1;if(c.k==='num')r.unit=CU_UN.includes(c.unit)?c.unit:CU_UN[0];['optTill','till'].forEach(k=>{if(typeof c[k]==='string'&&isKey(c[k]))r[k]=c[k]});return r})}
   return{profile:p,days:each(d.days,day),
@@ -272,7 +275,7 @@ function resetAllData(){
   const p=Object.assign({},P(),{start:TODAY,month:1,tasks:left});
   if(p.custom)p.custom=p.custom.filter(c=>!c.till).map(c=>{const o=Object.assign({},c,{since:TODAY});delete o.optTill;return o});
   // everything collected from the log: points of past months, level, best streak, milestones, past targets, first day
-  ['pause','pauses','bankXp','lvMax','bestStreak','ms','first','firstLog','tHist','opens'].forEach(k=>delete p[k]);
+  ['pause','pauses','bankXp','lvMax','bestStreak','ms','first','firstLog','tHist','opens','uz'].forEach(k=>delete p[k]);
   S.profile=p;lsSave();
   resetAsk=null;resetDay=null;tdDay=null;cur=TODAY;wkCur=weekStart(TODAY);propSel=null;render();toast('مُسح كل السجل. بداية جديدة من اليوم');
 }
@@ -291,7 +294,7 @@ function petalGlow(ti){setTimeout(()=>{const t=document.querySelector('.star .ti
 function celebrate(ti,lvl){
   if(ti===-3){const hub=document.querySelector('.lotus')||document.querySelector('#view');if(!hub)return;const r=hub.getBoundingClientRect(),fx=document.createElement('div');fx.className='fburst';fx.setAttribute('aria-hidden','true');
     fx.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';let h='';for(let i=0;i<36;i++)h+='<i class="conf" style="left:'+(4+Math.random()*92)+'%;background:var(--c'+(i%8)+');animation-delay:'+(Math.random()*.45).toFixed(2)+'s"></i>';fx.innerHTML=h;document.body.appendChild(fx);hub.classList.add('fglow');sfx('day');setTimeout(()=>{fx.remove();hub.classList.remove('fglow')},2400);return}
-  if(ti===-2){const el=$('#cele');let conf='';for(let i=0;i<30;i++)conf+='<i class="conf" style="left:'+(5+Math.random()*90)+'%;background:'+(i%2?'var(--gold)':'var(--accent)')+';animation-delay:'+(Math.random()*.5).toFixed(2)+'s"></i>';el.style.setProperty('--tc','var(--gold)');el.innerHTML='<div class="box2">'+conf+'<span class="dayok">'+icon('check')+'</span><h3>يوم مكتمل!</h3>'+harvestBody(cur)+(dayRatio(cur)<1?'<div class="small muted">يوم ناجح. ويمكنك إكمال الباقي إن رغبت.</div>':'')+'<button class="btn" id="celeOk" style="background:var(--tc);color:#1a1a1a">متابعة</button></div>';el.hidden=false;return}
+  if(ti===-2){const el=$('#cele');let conf='';for(let i=0;i<30;i++)conf+='<i class="conf" style="left:'+(5+Math.random()*90)+'%;background:'+(i%2?'var(--gold)':'var(--accent)')+';animation-delay:'+(Math.random()*.5).toFixed(2)+'s"></i>';el.style.setProperty('--tc','var(--gold)');el.innerHTML='<div class="box2">'+conf+'<span class="dayok">'+icon('check')+'</span><h3>يوم مكتمل!</h3>'+harvestBody(cur)+(dayRatio(cur)<1?'<div class="small muted">'+L('يوم ناجح. ويمكنك إكمال الباقي إن رغبت.','A successful day. You can still do the rest if you like.')+'</div>':'')+'<button class="btn" id="celeOk" style="background:var(--tc);color:#1a1a1a">متابعة</button></div>';el.hidden=false;return}
   if(ti<0){const el=$('#cele');let conf='';for(let i=0;i<30;i++)conf+='<i class="conf" style="left:'+(5+Math.random()*90)+'%;background:var(--c'+(i%8)+');animation-delay:'+(Math.random()*.5).toFixed(2)+'s"></i>';el.style.setProperty('--tc','var(--gold)');el.innerHTML='<div class="box2">'+conf+'<svg class="bd" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l6 12 13 2-9.5 9 2.3 13L24 33l-11.8 6 2.3-13L5 17l13-2z" fill="var(--gold)"/><text x="24" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+(lvl+1)+'</text></svg><h3>مستوى جديد!</h3><div>المستوى '+(lvl+1)+': '+LV_NAME[lvl]+'</div>'+(LV_GROW[lvl]?'<div class="small muted">'+LV_GROW[lvl]+'</div>':'')+'<button class="btn" id="celeOk" style="background:var(--tc);color:#1a1a1a">متابعة</button></div>';el.hidden=false;return}
   const msg=['','أنجزت بنود اليوم','حققت أهداف الأسبوع','أكملت أهداف الشهر'][lvl];
   let conf='';const cols=['var(--c'+ti+')','var(--gold)','var(--c'+((ti+3)%8)+')','var(--c'+((ti+5)%8)+')'];

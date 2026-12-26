@@ -35,6 +35,10 @@ function checkupTips(p){
 // days: all | work | off   per: times per week (wk) or per month (mo), or days per week for num/bool
 const HABITS=[
  {id:'f1',tr:0,slot:'day',k:'multi',days:'all',t:'الصلوات الخمس في أوقاتها',parts:['الفجر','الظهر','العصر','المغرب','العشاء'],p0:20},
+ // Ramadan only (day.js): they add to the day and never lower it, so an excuse costs nothing
+ {id:'rf',tr:0,slot:'day',k:'bool',days:'all',t:'صيام اليوم',o:1,rm:1,subFn:()=>L('إن كان لك عذر، فلا ينقص يومك','If you have an excuse, your day is not lowered'),p0:20},
+ {id:'rt',tr:0,slot:'pm',k:'bool',days:'all',t:'صلاة التراويح',o:1,rm:1,p0:15},
+ {id:'rq',inc:1,tr:0,slot:'day',k:'num',days:'all',t:'ختمة رمضان',unit:'جزء',step:.5,quick:[.5,1,2],tgt:()=>1,dir:'min',o:1,rm:1,p0:15},
  {id:'f2',inc:5,tr:0,slot:'am',k:'num',days:'all',t:'الورد اليومي',unit:'دقيقة',step:5,quick:[5,10,15],tgt:()=>10,dir:'min',p0:10},
  {id:'f3',inc:1,tr:0,slot:'am',k:'num',days:'work',t:'ذكر أثناء التنقل للعمل',unit:'مرة',step:1,quick:[],tgt:()=>2,dir:'min',o:1,p0:10},
  {id:'x3',inc:1,tr:0,slot:'am',k:'num',days:'all',t:'أذكار الصباح والمساء',unit:'ورد',step:1,quick:[],tgt:()=>2,dir:'min',o:1,p0:10},
@@ -68,7 +72,7 @@ const HABITS=[
 const HB={};HABITS.forEach(h=>HB[h.id]=h);
 const trOn=ti=>!(P()&&P().trOff&&P().trOff[ti]);
 const TRK=()=>TRACKS.map((t,i)=>i).filter(trOn);
-const ON=x=>trOn(x.tr)&&!(P()&&P().off&&P().off[x.id])&&!(x.till&&x.till<TODAY);
+const ON=x=>trOn(x.tr)&&!(P()&&P().off&&P().off[x.id])&&!(x.till&&x.till<TODAY)&&!(x.rm&&!ramK(TODAY));
 const HL=()=>HABITS.filter(ON);
 const PL=()=>PROJECTS.filter(ON);
 const isDaily=h=>h.k==='num'||h.k==='bool'||h.k==='multi';
@@ -168,7 +172,7 @@ const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return keyOf(d)}
 const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 const fmt=(k,o)=>{try{return parse(k).toLocaleDateString(LANG==='en'?'en-GB':'ar-u-nu-latn',o)}catch(e){return k}};
 const fmtN=n=>(Math.round(n*10)/10).toLocaleString('en-US');
-const UF={'ورد':['ورد','أوراد','وردًا'],'دقيقة':['دقيقة','دقائق','دقيقة'],'ساعة':['ساعة','ساعات','ساعة'],'خطوة':['خطوة','خطوات','خطوة'],'كوب':['كوب','أكواب','كوبًا'],'صفحة':['صفحة','صفحات','صفحة'],'يوم':['يوم','أيام','يومًا'],'مرة':['مرة','مرات','مرة'],'صلاة':['صلاة','صلوات','صلاة'],'أولوية':['أولوية','أولويات','أولوية'],'نقطة':['نقطة','نقاط','نقطة'],'غرام':['غرام','غرامات','غرامًا'],'جلسة':['جلسة','جلسات','جلسة'],'بند':['بند','بنود','بندًا']};
+const UF={'ورد':['ورد','أوراد','وردًا'],'دقيقة':['دقيقة','دقائق','دقيقة'],'ساعة':['ساعة','ساعات','ساعة'],'خطوة':['خطوة','خطوات','خطوة'],'كوب':['كوب','أكواب','كوبًا'],'صفحة':['صفحة','صفحات','صفحة'],'يوم':['يوم','أيام','يومًا'],'مرة':['مرة','مرات','مرة'],'صلاة':['صلاة','صلوات','صلاة'],'أولوية':['أولوية','أولويات','أولوية'],'نقطة':['نقطة','نقاط','نقطة'],'غرام':['غرام','غرامات','غرامًا'],'جلسة':['جلسة','جلسات','جلسة'],'بند':['بند','بنود','بندًا'],'جزء':['جزء','أجزاء','جزءًا']};
 function coreW(n){if(LANG==='en')return n+' core items';n=Math.abs(+n);const m=n%100;return n===1?'بند أساسي واحد':n===2?'بندين أساسيين':(m>=3&&m<=10)?n+' بنود أساسية':n+' بندًا أساسيًا'}
 function uw(n,u){if(LANG==='en'){const e=EN_U[u];if(!e)return u||'';return Math.abs(+n)===1?e[0]:e[1]}const f=UF[u];if(!f)return u||'';n=Math.abs(+n);if(n%1)return f[1];const m=n%100;if(n===0||(m>=3&&m<=10))return f[1];if(m>=11)return f[2];return f[0]}
 const un=(n,u)=>(LANG!=='en'&&Math.abs(+n)===2&&UF[u])?(u.endsWith('ة')?u.slice(0,-1)+'تان':u+'ان'):(LANG!=='en'&&Math.abs(+n)===1&&UF[u])?u+(u.endsWith('ة')?' واحدة':' واحد'):fmtN(n)+' '+uw(n,u);

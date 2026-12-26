@@ -1,5 +1,5 @@
 // the version shown at the bottom of the profile page; raise it with every published change
-const APP_VER='1.6.0';
+const APP_VER='1.7.0';
 // views/common.js: DOM helpers ($, esc), the landing page and the onboarding steps.
 // All user text is passed through esc() before it reaches innerHTML.
 // ---------- ui helpers ----------
@@ -25,7 +25,7 @@ function header(){
   if(!showDate)return;
   $('#cyclePill').textContent=(idx>=1&&idx<=CYCLE)?('اليوم '+idx+' من '+CYCLE):(idx>CYCLE?'انتهى الشهر':'قبل البداية');
   $('#dayType').textContent=isWork(cur)?(variant==='m'?'يوم دراسة':'يوم عمل'):'عطلة';$('#dayType').className='pill'+(isWork(cur)?'':' off');
-  $('#dateLbl').innerHTML='<span class="di">'+esc((idx>=1&&idx<=CYCLE)?(LANG==='en'?'Day '+idx+' of '+CYCLE:'اليوم '+idx+' من '+CYCLE):'')+'</span>'+'<span class="dw">'+esc(fmt(cur,{weekday:'long'}))+' </span>'+esc(fmt(cur,{day:'numeric',month:'long'}));
+  $('#dateLbl').innerHTML='<span class="di">'+esc(hjTx(cur,1)||((idx>=1&&idx<=CYCLE)?L('اليوم '+idx+' من '+CYCLE,'Day '+idx+' of '+CYCLE):''))+'</span>'+'<span class="dw">'+esc(fmt(cur,{weekday:'long'}))+' </span>'+esc(fmt(cur,{day:'numeric',month:'long'}));
   $('#dateBtn').setAttribute('aria-expanded',String(stripOpen));const ws=$('#wkStrip');ws.hidden=!stripOpen;
   if(stripOpen)ws.innerHTML=weekDays(cur).map(k=>'<button class="wd'+(k===cur?' cur':'')+(k===TODAY?' today':'')+'" data-day="'+k+'"'+(k>TODAY||!editable(k)||k<((P()&&P().first)||c.s)?' disabled':'')+'><span>'+['ح','ن','ث','ر','خ','ج','س'][parse(k).getDay()]+'</span><b class="num">'+parse(k).getDate()+'</b></button>').join('');
   $('#dateSub').textContent=fmt(cur,{day:'numeric',month:'long'});
@@ -93,13 +93,13 @@ function viewOnboard(){
   TRACKS.forEach((name,ti)=>{
     if(onb.trOff&&onb.trOff[ti])return;
     h+='<div class="card ed" style="--tc:'+tc(ti)+'"><div class="row">'+badge(ti,1)+'<div><b class="edn">'+name+'</b><div class="small muted">'+GOALS[ti]+'</div></div></div>';
-    HABITS.filter(x=>x.tr===ti&&!x.till).forEach(x=>{
+    HABITS.filter(x=>x.tr===ti&&!x.till&&!x.rm).forEach(x=>{
       const off=!!onb.off[x.id];const sci=x.sci?SCI[x.sci](pp):null;let ctl='';
       if(x.k==='num'||x.id==='s4'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="decimal" min="0" step="'+(x.step||1)+'" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+(x.dir==='max'?'حد أعلى ':'')+uw(v,x.unit)+'</span></span>'}
       else if(x.k==='sv'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="0" step="100" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+L((curU()+' ميزانية').trim(),(curU()+' budget').trim())+'</span></span>'}
       else if(x.k==='wk'||x.k==='mo'){const v=tgtFor(x,pp,T);ctl='<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="1" max="31" data-obt="'+x.id+'" value="'+v+'" aria-label="'+esc(x.t)+'"><span class="small muted">'+uw(v,'مرة')+(x.k==='wk'?' أسبوعيًا':' شهريًا')+'</span></span>'}
       let cf='';if(x.cfg&&CFG[x.cfg]){const c=onb.cfg[x.cfg];cf='<input class="inp ecf" list="dl-'+x.cfg+'" data-obc="'+x.cfg+'" placeholder="'+esc(CFG[x.cfg].t)+': اختر أو اكتب" value="'+esc(c?c.name:'')+'"><datalist id="dl-'+x.cfg+'">'+CFG[x.cfg].opts.map(o=>'<option value="'+esc(o)+'">').join('')+'</datalist>'}
-      h+='<div class="erow'+(off?' off':'')+'"><button class="etg" data-ob="off" data-v="'+x.id+'" aria-pressed="'+!off+'" aria-label="تفعيل '+esc(x.t)+'"><span class="box">'+CHECK+'</span></button><div class="t"><span class="lbl">'+esc(x.t)+'</span><span class="sub">'+freqTxt(x)+' · '+(isOpt(x)?'اختياري':'أساسي')+' · '+un(onb.pts&&onb.pts[x.id]!=null?onb.pts[x.id]:ptsDef(x.id),'نقطة')+(x.k==='multi'?' لكل صلاة':'')+'</span>'+(x.k==='multi'&&onb.sex==='f'&&!off?'<span class="sub">في أيام العذر الشرعي، سجّلي الصلوات كأنها مكتملة.</span>':'')+(sci&&!off?'<details><summary>لماذا هذا الرقم؟</summary><div class="why">'+esc(sci.why)+'</div></details>':'')+'</div>'+(off?'':ctl)+'</div>';
+      h+='<div class="erow'+(off?' off':'')+'"><button class="etg" data-ob="off" data-v="'+x.id+'" aria-pressed="'+!off+'" aria-label="تفعيل '+esc(x.t)+'"><span class="box">'+CHECK+'</span></button><div class="t"><span class="lbl">'+esc(x.t)+'</span><span class="sub">'+freqTxt(x)+' · '+(isOpt(x)?'اختياري':'أساسي')+' · '+un(onb.pts&&onb.pts[x.id]!=null?onb.pts[x.id]:ptsDef(x.id),'نقطة')+(x.k==='multi'?' لكل صلاة':'')+'</span>'+(x.k==='multi'&&onb.sex==='f'&&!off?'<span class="sub">'+L('وفي أيام العذر أوقفي الصلوات مؤقتًا من مسار الإيمان، فلا ينقص يومك.','On excused days, pause the prayers from the Faith track; your day is not affected.')+'</span>':'')+(sci&&!off?'<details><summary>لماذا هذا الرقم؟</summary><div class="why">'+esc(sci.why)+'</div></details>':'')+'</div>'+(off?'':ctl)+'</div>';
     });
     const xsT=EXTRAS.filter(x=>x.tr===ti);if(xsT.length){h+='<div class="xhead">'+icon('star')+'مهام إضافية (اختيارية) · نقاط إضافية لا تؤثر على نسبة اليوم</div>';xsT.forEach(x=>{const off=!!(onb.xoff&&onb.xoff[x.id]);const pv=onb.pts&&onb.pts[x.id]!=null?onb.pts[x.id]:x.defP;
       h+='<div class="erow'+(off?' off':'')+'"><button class="etg" data-ob="xoff" data-v="'+x.id+'" aria-pressed="'+!off+'" aria-label="تفعيل '+esc(x.t)+'"><span class="box">'+CHECK+'</span></button><div class="t"><span class="lbl">'+esc(x.t)+'</span><span class="sub">'+(x.k==='multi'?'لكل صلاة':'لكل يوم')+(x.why?' · '+esc(x.why):'')+'</span></div>'+(off?'':'<span class="ev"><input class="inp ein num" type="number" inputmode="numeric" min="0" max="999" data-obp="'+x.id+'" value="'+pv+'" aria-label="نقاط '+esc(x.t)+'"><span class="small muted">نقطة</span></span>')+'</div>'})}

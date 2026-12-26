@@ -1215,3 +1215,89 @@ body.en .tddate .navbtn{transform:scaleX(-1)}
 .lvbig .meter.xp{flex:none;min-height:0;min-width:0;background:var(--line)}
 .mstick .row{flex-wrap:wrap}
 .datebox.wkdb{flex-wrap:wrap;gap:0 8px;min-width:0}.datebox.wkdb b{overflow:visible;flex:none}.datebox.wkdb span{white-space:nowrap}
+
+/* ===== 1.7.0 ===== */
+/* prayer strip: the sky from Fajr to Isha behind an arcade of five arches; the light on the path is the time now */
+.sky .p5{position:relative;z-index:1;gap:5px}
+.sky .p5 .pray,.fit1 .sky .p5 .pray{min-height:68px;padding:7px 2px 6px;gap:0;border-radius:26px 26px 12px 12px/24px 24px 12px 12px;font-size:12px;line-height:1.3;color:var(--ink)}
+.sky .pic,.fit1 .sky .pic{width:24px;height:24px}.sky .pic svg,.fit1 .sky .pic svg{width:22px;height:22px}
+.sky .pnm{font-weight:600}
+.sky .ptm{font-size:11.5px;font-weight:500;color:var(--muted)}
+.sky .p5 .pray[aria-pressed="true"]{color:#fff}.sky .pray[aria-pressed="true"] .ptm{color:rgba(255,255,255,.92)}
+.sky .p5 .pray.now{box-shadow:inset 0 0 0 2px var(--pc)}
+.sky.live{padding:0 8px 8px;border-radius:22px;background:linear-gradient(var(--s1),var(--s2) 62%,var(--s3))}
+.sky.sk-nt{--s1:#0C1240;--s2:#1D2760;--s3:#34408A}.sky.sk-dw{--s1:#2E3280;--s2:#8C6DBA;--s3:#F3AE92}.sky.sk-dy{--s1:#2F7FD6;--s2:#74B6F0;--s3:#BFE0F8}.sky.sk-gd{--s1:#4E86CC;--s2:#A9BFD0;--s3:#F6C983}.sky.sk-dk{--s1:#35317C;--s2:#B9598E;--s3:#F2A56B}
+.sky.sk-nt .skb::before{content:"";position:absolute;inset:6px 0 0;background:radial-gradient(circle,#fff 0 .8px,transparent 1.2px) 0 0/61px 23px,radial-gradient(circle,#fff 0 .6px,transparent 1px) 31px 13px/83px 31px;opacity:.55}
+.sky.live .p5 .pray:not([aria-pressed="true"]):not(.now){box-shadow:none}
+.skb{position:relative;height:46px;margin-bottom:-6px}
+.skp{position:absolute;inset:4px 0 0;width:100%;height:42px;transform:scaleX(-1);overflow:visible}body.en .skp{transform:none}
+.skp path{fill:none;stroke:#fff;stroke-opacity:.6;stroke-width:1.3;stroke-dasharray:1 5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sks{position:absolute;top:calc(2px + (1 - var(--y))*30px);width:18px;height:18px;margin-inline-start:-9px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#FFF7D6,#FFD65C 70%);box-shadow:0 0 0 4px rgba(255,226,130,.35),0 0 16px 4px rgba(255,214,92,.65)}
+.sks.mn{background:none;box-shadow:inset -5px -1px 0 0 #FFF1C4;transform:rotate(-20deg)}
+.skc{position:absolute;top:7px;inset-inline-start:0;max-width:72%;padding:2px 11px;border-radius:99px;background:rgba(11,16,48,.62);color:#fff;font-size:12px;font-weight:600;line-height:1.7;white-space:nowrap;font-variant-numeric:tabular-nums}
+.skc.e{inset-inline-start:auto;inset-inline-end:0}
+.fit4 .skb,.fit5 .skb,.fit6 .skb{height:38px}.fit4 .sks,.fit5 .sks,.fit6 .sks{top:calc(1px + (1 - var(--y))*22px)}
+.fit6 .sky .p5 .pray{min-height:60px;padding:5px 1px 4px}.fit6 .sky .pic,.fit6 .sky .pic svg{width:20px;height:20px}
+
+/* dark theme: the same skies, dimmer */
+.sky.sk-dark.sk-dy{--s1:#1B4E90;--s2:#356FB0;--s3:#6FA3CF}.sky.sk-dark.sk-dw{--s1:#232761;--s2:#64508C;--s3:#B57F72}.sky.sk-dark.sk-gd{--s1:#2F588E;--s2:#6F8290;--s3:#B8935C}.sky.sk-dark.sk-dk{--s1:#28255E;--s2:#87416A;--s3:#B77A52}.sky.sk-dark.sk-nt{--s1:#080D30;--s2:#141C4C;--s3:#2A3570}
+
+/* the 27× mark of a prayer in congregation sits on the top of its arch, clear of the icon */
+.sky .pray .plv{top:-7px;inset-inline:0;margin-inline:auto;width:max-content}
+
+/* Ramadan */
+.ram{margin-top:12px;padding:14px;border-radius:22px;background:radial-gradient(120% 140% at 12% 0,#2B3A8C 0,#141C52 55%,#0B1136 100%);color:#fff;display:flex;flex-direction:column;gap:12px}
+.rm-h{display:flex;align-items:center;gap:12px}.rm-h>div{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.moon{width:46px;height:46px;flex:none;filter:drop-shadow(0 0 8px rgba(255,236,170,.45))}.moon .md{fill:#2A3678}.moon .ml{fill:#FFEFC2}
+.rm-t{font-family:var(--display);font-size:27px;line-height:1.2;color:#F2D27A}.rm-s{font-size:13.5px;color:rgba(255,255,255,.82)}
+.rm-l{display:flex;flex-direction:column;gap:7px}.rm-c{font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.rm-m{display:block;height:7px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}.rm-m i{display:block;height:100%;border-radius:99px;background:#F2D27A}
+.rm-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.rm-b{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;min-height:84px;border-radius:16px;background:rgba(255,255,255,.09);color:#fff;font-size:14px;font-weight:600;line-height:1.35;transition:transform .25s var(--spring)}
+.rm-b:active{transform:scale(.95)}.rm-b small{font-size:11.5px;font-weight:400;color:rgba(255,255,255,.78)}
+.rm-k{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.45);font-size:12px;font-weight:700;margin-bottom:3px}.rm-k svg{width:15px;height:15px;opacity:0}
+.rm-b.on{background:#F2D27A;color:#1A1F4D}.rm-b.on small{color:#3B3A55}.rm-b.on .rm-k{border-color:#1A1F4D;background:#1A1F4D;color:#F2D27A}.rm-b.on .rm-k svg{opacity:1}.rm-k svg *{stroke:currentColor}
+.rm-n{display:flex;align-items:center;gap:10px;min-height:44px;color:rgba(255,255,255,.9);font-size:13px;text-align:start;padding:0}
+.rm-n i{flex:none;width:40px;height:24px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;transition:background .2s}.rm-n i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.rm-n[aria-checked="true"] i{background:#F2D27A}.rm-n[aria-checked="true"] i::after{inset-inline-start:19px;background:#1A1F4D}
+
+/* excused days, travel, city */
+.uz .t,.away>span{display:flex;flex-direction:column;gap:2px;min-width:0}.uz .btn{flex:none}.quick .uz{margin-top:0}
+.away>span{display:block;font-size:14px}.uzb{margin-top:16px}.uzn{margin-top:6px}
+.citybtn{display:flex;align-items:center;justify-content:space-between;text-align:start;min-height:46px}.citybtn .chev{width:18px;height:18px;color:var(--muted)}
+
+/* opening card: one line each for the greeting, today and the verse */
+.ocy{display:inline-block;margin-inline-start:8px;padding:0 9px;border-radius:99px;font-size:11.5px;font-weight:600;line-height:1.75;background:var(--accent-soft);color:var(--accent);vertical-align:1px;white-space:nowrap}
+.ocy.ok{background:var(--amber-soft);color:var(--amber)}
+
+/* timer */
+.item.split .tmb{flex:none;align-self:center;width:44px;height:44px;display:grid;place-items:center;color:color-mix(in srgb,var(--tc,var(--accent)) 82%,var(--ink))}
+.tmb svg{width:34px;height:34px;padding:7px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--tc,var(--accent)) 34%,var(--surface))}.tmb:active{transform:scale(.88)}
+.tmch{margin:4px 0}.tmch .chip{min-height:46px;font-size:14px}
+.tmt{text-align:center}
+.tmr{position:relative;width:min(230px,60vw);margin:6px auto 10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tmr svg{position:absolute;inset:0;width:100%;height:100%}.tmr circle{fill:none;stroke-width:7}.tmr .b{stroke:var(--line)}.tmr .f{stroke:var(--tc);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+[dir="rtl"] .tmr svg{transform:scaleX(-1)}
+.tmr b{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;direction:ltr}
+#tmBar{position:fixed;inset-inline:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:6;max-width:560px;margin-inline:auto;height:50px;display:flex;align-items:stretch;background:var(--surface);color:var(--ink);box-shadow:0 -1px 0 var(--line)}
+#tmBar .tb-m{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-inline:18px 8px;text-align:start}.tb-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:500}
+#tmBar b{font-size:18px;direction:ltr;color:color-mix(in srgb,var(--tc) 82%,var(--ink))}#tmBar .tb-p{width:56px;display:grid;place-items:center;color:color-mix(in srgb,var(--tc) 82%,var(--ink))}#tmBar .tb-p svg{width:24px;height:24px}
+#tmBar>i{position:absolute;top:0;inset-inline-start:0;height:3px;background:var(--tc);transition:width .9s linear}
+.hastm #app{padding-bottom:156px}.hastm #toast{bottom:calc(136px + env(safe-area-inset-bottom,0px))}.hastm .fab{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+
+/* week at a glance */
+.wk7{padding:12px 10px 10px}.wk7 .row{padding-inline:4px;gap:8px}.wk7 .row>.small{line-height:1.5}.wk7 .chip{flex:none;white-space:nowrap;font-size:13px;padding-inline:14px}.wk7g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.w7{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 6px;border-radius:14px;font-size:13px}
+.w7 small{font-size:11px;color:var(--muted);white-space:nowrap}.w7 b{font-weight:600}.w7.today{background:var(--accent-soft)}.w7.today small{color:var(--accent);font-weight:600}
+.w7.future{opacity:.45}.w7:disabled{cursor:default}.w7:not(:disabled):active{transform:scale(.94)}
+.w7 .gc,.w7 .gc svg{width:34px;height:34px}
+
+/* what your days say */
+.insc{gap:0}.insc .ins{display:flex;flex-direction:column;gap:8px;padding-block:14px;border-top:1px solid var(--line)}.insc>b+.ins{border-top:0;padding-top:12px}.insc .ins:last-child{padding-bottom:2px}
+.insc>.small{margin-top:8px}.ins>b{font-size:15px;font-weight:600;line-height:1.5}
+.inb{display:flex;align-items:flex-end;gap:6px;padding-top:2px}.inb span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.inb i{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--accent) 26%,var(--surface))}.inb b{font-size:11.5px;font-weight:500;color:var(--muted)}.inb small{font-size:11px;color:var(--muted);white-space:nowrap}
+.inb .h i{background:var(--accent)}.inb .h b,.inb .h small{color:var(--ink);font-weight:700}
+.msd summary{display:flex;align-items:center;gap:6px;min-height:44px;font-size:13.5px;font-weight:600;color:var(--accent);cursor:pointer;list-style:none}.msd summary::-webkit-details-marker{display:none}.msd .chev{width:18px;height:18px}.msd[open] .chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.rm-b,.rm-n i,.rm-n i::after,.tmr .f,#tmBar>i{transition:none}}
+#view>.row+.small.muted{margin-top:8px}

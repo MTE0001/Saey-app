@@ -14,12 +14,15 @@ const ntOn=()=>ntGet(NT_KEY)==='on',ntPr=()=>ntGet('gp-notif-pr')!=='0',ntTd=()=
 const NT_LOADED_UA=(()=>{try{return localStorage.getItem('gp-usage-auto')||''}catch(e){return ''}})();
 // exact prayer instants for a day, from the same city and method the app shows
 const ntPC={};
-function ntPrayers(k){const c=cityRow(cityNow()),ck=c[1]+k;if(ntPC[ck])return ntPC[ck];const d=new Date(k+'T12:00:00'),m=prayMethod(c[0],d);if(!m||!window.adhan)return [];
+function ntPrayers(k){const c=cityRow(cityNow()),ck=c[1]+k+hjAdj();if(ntPC[ck])return ntPC[ck];const d=new Date(k+'T12:00:00'),m=prayMethod(c[0],d);if(!m||!window.adhan)return [];
   try{const t=new window.adhan.PrayerTimes(new window.adhan.Coordinates(c[3],c[4]),d,m);return ntPC[ck]=['fajr','dhuhr','asr','maghrib','isha'].map(x=>t[x])}catch(e){return []}}
 function ntList(){const out=[],now=Date.now();if(!ntOn()||!inApp())return out;
   const prOn=ntPr()&&trOn(0)&&!(P().off&&P().off.f1);
+  {const t=typeof tmGet==='function'&&tmGet(),at=t&&t.run?Math.round(t.at+(t.dur-t.acc)*1000):0;if(at>now)out.push({id:300001,at,title:L('انتهى الوقت: ','Time is up: ')+HB[t.id].t,body:L('سُجّلت الدقائق في «سعي».','The minutes are logged in Saey.')})}
   for(let i=0;i<NT_DAYS;i++){const k=addDays(TODAY,i);
-    if(prOn)ntPrayers(k).forEach((dt,j)=>{const at=dt&&dt.getTime();if(at>now)out.push({id:100000+i*10+j,at,title:L('حان وقت صلاة '+NT_PRN[j][0],'It\'s time for '+NT_PRN[j][1]),body:L('سجّلها في «سعي» حين تصليها.','Log it in Saey once you pray.')})});
+    const rk=ramK(k)&&!excused(k);
+    if(prOn&&!excused(k))ntPrayers(k).forEach((dt,j)=>{const at=dt&&dt.getTime(),jm=isJum(j,k),ift=rk&&j===3;if(at>now)out.push({id:100000+i*10+j,at,title:ift?L('حان وقت الإفطار وصلاة المغرب','It\'s time for iftar and Maghrib'):jm?L('حان وقت صلاة الجمعة','It\'s time for Jumuah'):L('حان وقت صلاة '+NT_PRN[j][0],'It\'s time for '+NT_PRN[j][1]),body:ift?L('تقبّل الله صيامك.','May Allah accept your fast.'):L('سجّلها في «سعي» حين تصليها.','Log it in Saey once you pray.')})});
+    if(rk&&P().suh&&trOn(0)){const f=ntPrayers(k)[0],at=f&&f.getTime()-P().suh*60000;if(at>now)out.push({id:400000+i,at,title:L('وقت السحور','Suhoor time'),body:L('الفجر بعد '+un(P().suh,'دقيقة')+'.','Fajr is in '+P().suh+' minutes.')})}
     if(ntTd())tdFor(k).forEach((x,n)=>{const t=x.t;if(x.done||!hasTm(t)||t.rem==null)return;const at=new Date(k+'T'+t.tm+':00').getTime()-t.rem*60000;
       if(at>now&&n<20)out.push({id:200000+i*100+n,at,title:t.t,body:t.rem?L('بعد '+un(t.rem,'دقيقة')+' · '+t.tm,'In '+t.rem+' min · '+t.tm):L('حان وقتها · '+t.tm,'Now · '+t.tm)})})}
   return out.sort((a,b)=>a.at-b.at).slice(0,60)}

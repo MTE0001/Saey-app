@@ -69,7 +69,8 @@ function msNext(){let b=null;msState().forEach(({m,v})=>{const t=m.th.find(x=>v<
 function msCard(){const p=P(),got=Object.keys(p.ms||{}).filter(k=>msLabel(k)),tot=MS.reduce((a,m)=>a+m.th.length,0),nx=msNext();
   let h='<div class="card mst"><div class="row spread"><b>محطاتك</b><span class="small muted num">'+got.length+L(' من ',' of ')+tot+'</span></div>';
   if(nx)h+='<div class="small">'+L('أقرب محطة إليك: ','Your nearest milestone: ')+'<b>'+esc(nx.m.t)+' · '+fmtN(nx.t)+'</b> <span class="muted num">('+fmtN(nx.v)+L(' من ',' of ')+fmtN(nx.t)+')</span></div><div class="meter"><i style="width:'+Math.round(nx.r*100)+'%"></i></div>';
-  h+=got.length?'<div class="msl">'+got.sort((a,b)=>(p.ms[b]||'').localeCompare(p.ms[a]||'')).map(k=>'<span class="msb">'+icon('star')+esc(msLabel(k))+'</span>').join('')+'</div>':'<div class="small muted">تُجمع المحطات من مجموع ما تسجّله، وما جمعته يبقى لك.</div>';
+  const mb=k=>'<span class="msb">'+icon('star')+esc(msLabel(k))+'</span>';got.sort((a,b)=>(p.ms[b]||'').localeCompare(p.ms[a]||''));
+  h+=got.length?'<div class="msl">'+got.slice(0,6).map(mb).join('')+'</div>'+(got.length>6?'<details class="msd"><summary>'+L('كل ما جمعته ('+got.length+')','Everything you collected ('+got.length+')')+icon('chev','chev')+'</summary><div class="msl">'+got.slice(6).map(mb).join('')+'</div></details>':''):'<div class="small muted">تُجمع المحطات من مجموع ما تسجّله، وما جمعته يبقى لك.</div>';
   return h+'</div>'}
 
 // the garden: every complete day is a flower, a week with six complete days or more is a bouquet
@@ -78,10 +79,11 @@ const dayCell=k=>{const dn=!!S.days[k]&&k<=TODAY&&dayDone(k),r=k<=TODAY?dayRatio
 function gardenCard(){const p=P(),st=p.first||p.start||TODAY,f0=dkeys()[0]||st,w1=weekStart(TODAY),w0=weekStart(f0<st?f0:st);
   const ws=[];for(let w=w1;w>=w0&&ws.length<10;w=addDays(w,-7))ws.push(w);ws.reverse();
   const fl=doneDays(),bq=bouquets();
+  const c0=cycle().days.filter(k=>k<=TODAY),cd=c0.filter(k=>S.days[k]&&dayDone(k)).length;
   let h='<div class="card garden"><div class="row spread"><b>حديقتك</b><span class="small muted">'+flW(fl)+(bq?' · '+bqW(bq):'')+'</span></div><div class="gweeks">';
   h+=['ح','ن','ث','ر','خ','ج','س'].map(d=>'<span class="gh">'+d+'</span>').join('')+'<span class="gh"></span>';
   ws.forEach(w=>{h+=weekDays(w).map(dayCell).join('')+'<span class="gb">'+(bouquetOf(w)?icon('star'):'')+'</span>'});
-  h+='</div><div class="small muted">كل يوم مكتمل زهرة، والذهبية يوم كامل 100%. والنجمة باقة: أسبوع فيه ستة أيام مكتملة أو أكثر.';
+  h+='</div><div class="small">'+L('هذا الشهر: '+cd+' من '+un(c0.length,'يوم')+' مكتملة.','This month: '+cd+' of '+c0.length+' days complete.')+'</div><div class="small muted">'+L('كل يوم مكتمل ('+dayTh()+'% مع الصلوات) زهرة، والذهبية يوم كامل 100%. والنجمة باقة: أسبوع فيه ستة أيام مكتملة أو أكثر.','Each complete day ('+dayTh()+'% with the prayers) is a flower; gold is a full 100% day. A star is a bouquet: a week with six complete days or more.');
   const op=p.opens||[];if(op.length){const span=Math.min(14,diff(op[0],TODAY)+1),no=op.filter(k=>diff(k,TODAY)<span).length;if(span>=2)h+=L(' فتحت التطبيق '+un(no,'يوم')+' من آخر '+un(span,'يوم')+'.',' You opened the app on '+no+' of the last '+span+' days.')}
   return h+'</div></div>'}
 
@@ -97,7 +99,7 @@ function openCard(){
     l3=L('ابدأ بخطوة واحدة: كوب ماء أو صلاة الوقت.','Start with one step: a cup of water or the current prayer.');
   }else{
     const yt=touched(y),yr=yt?dayRatio(y):0,n=yt?TRACKS.map((t,i)=>i).filter(i=>trOnK(i,y)).filter(i=>{const pg=catProgress(i,y);return pg.n&&pg.d>0}).length:0;
-    l1=greet()+(nk?L(' يا ',', ')+nk:'')+(yt&&dayDone(y)?(yr>=1?L(' · أمس يوم كامل',' · yesterday was a full day'):L(' · أمس يوم مكتمل (',' · yesterday was complete (')+Math.round(yr*100)+'%)'):n?L(' · أمس خطوت في ',' · yesterday you moved in ')+trW(n):'');
+    l1=(hjGreet()||greet()+(nk?L(' يا ',', ')+nk:''))+(yt&&dayDone(y)?'<span class="ocy ok">'+(yr>=1?L('أمس يوم كامل','Yesterday: a full day'):L('أمس يوم مكتمل','Yesterday: complete'))+'</span>':n?'<span class="ocy">'+L('أمس خطوت في ','Yesterday: ')+trW(n)+'</span>':'');
     l2=ti>=0?L('بتلة اليوم: ','Petal of the day: ')+'<b>'+SN(ti)+'</b>. '+esc(potdTx(ti,TODAY))+'.':'';
     const mn=msNext();
     if(ayahOn()){const a=AY[dayN(TODAY)%AY.length];l3='<span lang="ar" dir="rtl">'+esc(a[0])+' <span class="num">('+esc(a[1])+')</span></span>'}
@@ -106,7 +108,7 @@ function openCard(){
     else l3=L('تحدي اليوم: ','Today\'s challenge: ')+esc(chalOf(TODAY)[1])+'.';
   }
   openShown=TODAY;const tl=tdOpenLine();
-  return '<button class="openc'+(back?' back':'')+'" data-fun="openOk" aria-label="'+L('افتتاح اليوم، المس للإخفاء','Today\'s opening, tap to hide')+'"><span class="oc1">'+l1+'</span>'+(tl?'<span class="oc2 oct">'+tl+'</span>':'')+(l2?'<span class="oc2">'+l2+'</span>':'')+(tl&&!back&&!ayahOn()?'':'<span class="oc3">'+l3+'</span>')+'<span class="ocx" aria-hidden="true">×</span></button>'}
+  return '<button class="openc'+(back?' back':'')+'" data-fun="openOk" aria-label="'+L('افتتاح اليوم، المس للإخفاء','Today\'s opening, tap to hide')+'"><span class="oc1">'+l1+'</span>'+(tl?'<span class="oc2 oct">'+tl+'</span>':'')+(l2&&(back||!tl)?'<span class="oc2">'+l2+'</span>':'')+(tl&&!back&&!ayahOn()?'':'<span class="oc3">'+l3+'</span>')+'<span class="ocx" aria-hidden="true">×</span></button>'}
 
 // the day's harvest: shown when the day completes, and from the centre of the flower at any time
 function harvestBody(k){const ids=TRACKS.map((t,i)=>i).filter(i=>trOnK(i,k)),full=ids.filter(t=>catDay(t,k)).length,pct=Math.round(dayRatio(k)*100);
@@ -130,7 +132,12 @@ function lvExtra(dk){const lv=lvNow(),G=dk?'#F6D27A':'#D4A23A';let s='';
 function weekStats(w){const days=weekDays(w).filter(k=>k<=TODAY),dn=days.filter(k=>S.days[k]&&dayDone(k)).length,xp=days.reduce((a,k)=>a+(S.days[k]?dayXp(k):0),0),pr=days.reduce((a,k)=>a+prayed(k),0);
   let best=-1,bv=0;TRK().forEach(t=>{const v=days.reduce((a,k)=>{const pg=catProgress(t,k);return a+(pg.n?Math.min(1,pg.d/pg.n):0)},0);if(v>bv){bv=v;best=t}});
   return{days,dn,xp,pr,best}}
-function weekHvBtn(){const s=weekStats(wkCur);if(!s.days.length)return '';return '<div class="list" style="margin-top:12px"><button class="item" data-fun="hvWeek"><span class="t"><span class="lbl">حصاد الأسبوع</span><span class="sub num">'+L(s.dn+' من 7 أيام مكتملة · +'+un(s.xp,'نقطة'),s.dn+' of 7 days complete · +'+fmtN(s.xp)+' points')+'</span></span><span class="val">عرض</span></button></div>'}
+// seven days side by side: the share of each day, a flower when it is complete; a tap opens that day
+function weekHvBtn(){const s=weekStats(wkCur);if(!s.days.length)return '';const f=(P().first)||cycle().s;
+  return '<div class="card wk7"><div class="wk7g">'+weekDays(wkCur).map(k=>{const past=k<=TODAY,dn=past&&!!S.days[k]&&dayDone(k),r=past?dayRatio(k):0,go=past&&editable(k)&&k>=f,p=Math.round(r*100);
+    return '<button class="w7'+(k===TODAY?' today':'')+(past?'':' future')+'" data-fun="wkDay" data-k="'+k+'"'+(go?'':' disabled')+' aria-label="'+esc(fmt(k,{weekday:'long',day:'numeric',month:'long'}))+(past?L('، ',', ')+p+'%'+(dn?L('، مكتمل',', complete'):''):'')+'"><small>'+esc(L(['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'])[parse(k).getDay()])+'</small>'+
+      (dn?'<span class="gc f'+(r>=1?' g':'')+'">'+FLW+'</span>':ring(r,'var(--accent)',34,'',4))+'<b class="num">'+parse(k).getDate()+'</b></button>'}).join('')+'</div>'+
+    '<div class="row spread"><span class="small num">'+L(s.dn+' من 7 أيام مكتملة · +'+un(s.xp,'نقطة'),s.dn+' of 7 days complete · +'+fmtN(s.xp)+' points')+'</span><button class="chip" data-fun="hvWeek">'+L('حصاد الأسبوع','Harvest')+'</button></div></div>'}
 function weekHvSheet(){const w=wkCur,s=weekStats(w),wd=weekDays(w);
   let h='<h3>'+icon('star')+' حصاد الأسبوع</h3><div class="small muted">'+esc(fmt(wd[0],{day:'numeric',month:'long'}))+' – '+esc(fmt(wd[6],{day:'numeric',month:'long'}))+'</div><div class="hvw">'+wd.map(dayCell).join('')+'</div>';
   h+='<div class="istats hv"><div><b class="num">'+s.dn+' من 7</b><span>أيام مكتملة</span></div><div><b class="num">+'+fmtN(s.xp)+'</b><span>نقاط الأسبوع</span></div><div><b class="num">'+(ON(HB.f1)?s.pr+' من 35':(bouquetOf(w)?'نعم':'بعد'))+'</b><span>'+(ON(HB.f1)?'صلوات مسجّلة':'باقة الأسبوع')+'</span></div></div>';
@@ -170,6 +177,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(f==='chal'){if(cur!==TODAY&&!editable(cur))return;const c=chalOf(cur),on=!!V(cur,'_ch');watch(c[0],()=>setDay(cur,'_ch',!on));return}
   if(f==='harvest'){harvestSheet();return}
   if(f==='hvWeek'){weekHvSheet();return}
+  if(f==='wkDay'){savePri();cur=b.dataset.k;tab='today';cat=-1;render();window.scrollTo(0,0);return}
   if(f==='hvImg'){weekHvSave();return}
   if(f==='ayahOn'||f==='ayahOff'){setProfile(Object.assign({},P(),{ayah:f==='ayahOn'}));render();toast('تم الحفظ');return}
 });

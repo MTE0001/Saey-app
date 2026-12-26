@@ -91,7 +91,7 @@ function fitHub(){
 }
 addEventListener('resize',()=>{clearTimeout(fitHub.t);fitHub.t=setTimeout(fitHub,120)});
 // 1.5.0: as the day list scrolls up, the flower shrinks and fades a little; once it has left the screen, a small
-// pill under the header keeps the day's ring and percent in view, and a tap on it scrolls back to the flower.
+// ring and the day's percent take the place of the date inside the header, so nothing covers the page; a tap goes back up.
 // Only a transform changes, never the layout, so the page never jumps while scrolling.
 function mhUpd(){
   const b=$('#miniHub'),s=document.querySelector('#view .star.lotus');
@@ -103,8 +103,8 @@ function mhUpd(){
   if(!vRM()){s.style.transformOrigin='50% 100%';s.style.transform=gone?'scale('+(1-.25*gone).toFixed(3)+')':'';s.style.opacity=gone?(1-.55*gone).toFixed(3):''}
   const show=r.bottom<h+20;
   if(show){const c=s.querySelector('.core .ring'),n=s.querySelector('.core .num'),m=s.querySelector('.core .cmsg');
-    const sig=(n?n.textContent:'')+'|'+(m?m.textContent:'')+'|'+(c?c.innerHTML.length:0);
-    if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=(c?'<span class="mh-r">'+c.querySelector('svg').outerHTML+'</span>':'')+'<b class="num">'+(n?n.textContent:'')+'</b>'+(m&&m.textContent?'<span class="mh-m">'+esc(m.textContent)+'</span>':'')}}
+    const d=fmt(cur,{day:'numeric',month:'long'}),sig=(n?n.textContent:'')+'|'+d+'|'+(c?c.innerHTML.length:0);
+    if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=(c?'<span class="mh-r">'+c.querySelector('svg').outerHTML+'</span>':'')+'<span class="mh-t"><b class="num">'+(n?n.textContent:'')+'</b><span class="mh-m">'+esc(d)+'</span></span>'}}
   if(b.hidden===show)b.hidden=!show;
 }
 addEventListener('scroll',()=>{if(mhUpd.f)return;mhUpd.f=requestAnimationFrame(()=>{mhUpd.f=0;mhUpd()})},{passive:true});

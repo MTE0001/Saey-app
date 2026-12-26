@@ -1196,13 +1196,13 @@ body.en .tddate .navbtn{transform:scaleX(-1)}
 
 .appver{text-align:center;margin:18px 0 6px;opacity:.8}
 
-/* 1.5.0: the pill that stands in for the flower once it scrolls away */
-.minihub{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:44px;max-width:calc(100vw - 32px);padding:4px 14px 4px 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(13,19,48,.16);font:inherit;cursor:pointer;animation:mhIn .18s ease-out}
-.minihub[hidden]{display:none}
-.minihub .mh-r{width:34px;height:34px;flex:none}.minihub .mh-r svg{width:100%;height:100%}
-.minihub b{font-weight:700;font-size:15px}
-.minihub .mh-m{font-family:var(--display);font-weight:700;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@keyframes mhIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translateX(-50%)}}
+/* the day's ring and percent take the date's place in the header once the flower scrolls away */
+.minihub{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0;color:var(--ink);font:inherit;cursor:pointer;animation:mhIn .18s ease-out}
+.minihub[hidden],.minihub:not([hidden])+.datebox{display:none}
+.minihub .mh-r{width:36px;height:36px;flex:none}.minihub .mh-r svg{width:100%;height:100%}
+.mh-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;min-width:0}
+.minihub b{font-weight:700;font-size:15px}.minihub .mh-m{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+@keyframes mhIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.minihub{animation:none}}
 
 /* 1.5.0: Google Drive backup inside the backup card */

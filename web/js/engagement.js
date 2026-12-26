@@ -99,7 +99,7 @@ function openCard(){
     l3=L('ابدأ بخطوة واحدة: كوب ماء أو صلاة الوقت.','Start with one step: a cup of water or the current prayer.');
   }else{
     const yt=touched(y),yr=yt?dayRatio(y):0,n=yt?TRACKS.map((t,i)=>i).filter(i=>trOnK(i,y)).filter(i=>{const pg=catProgress(i,y);return pg.n&&pg.d>0}).length:0;
-    l1=(hjGreet()||greet()+(nk?L(' يا ',', ')+nk:''))+(yt&&dayDone(y)?'<span class="ocy ok">'+(yr>=1?L('أمس يوم كامل','Yesterday: a full day'):L('أمس يوم مكتمل','Yesterday: complete'))+'</span>':n?'<span class="ocy">'+L('أمس خطوت في ','Yesterday: ')+trW(n)+'</span>':'');
+    l1=(hjGreet()||greet()+(nk?L(' يا ',', ')+nk:''))+(yt&&dayDone(y)?' <span class="ocy ok">'+(yr>=1?L('أمس يوم كامل','Yesterday: a full day'):L('أمس يوم مكتمل','Yesterday: complete'))+'</span>':n?' <span class="ocy">'+L('أمس خطوت في ','Yesterday: ')+trW(n)+'</span>':'');
     l2=ti>=0?L('بتلة اليوم: ','Petal of the day: ')+'<b>'+SN(ti)+'</b>. '+esc(potdTx(ti,TODAY))+'.':'';
     const mn=msNext();
     if(ayahOn()){const a=AY[dayN(TODAY)%AY.length];l3='<span lang="ar" dir="rtl">'+esc(a[0])+' <span class="num">('+esc(a[1])+')</span></span>'}

@@ -13,7 +13,7 @@ function rowFor(h,k,noTag){
     const t=tgt(h),pg=prog(h,k),nv=v!=null&&v!==''?+v:0;
     if(h.dir==='max'){sub='الحد الأعلى '+un(t,h.unit)+(v!=null&&v!==''?' · <b class="num">'+fmtN(nv)+'</b>':'');fill=v!=null&&v!==''?Math.min(1,nv/Math.max(1,t)):0;if(nv>t)sub+=' · <b class="warnc">تجاوزت الحد</b>'}
     else{sub='<b class="num">'+fmtN(nv)+'</b> من '+un(t,h.unit);fill=Math.min(1,pg)}
-    btn='<button class="plus" data-inc="'+h.id+'" aria-label="زيادة '+esc(h.t)+' '+h.inc+'"><bdi dir="ltr">+'+fmtN(h.inc)+'</bdi>'+(h.unit?'<small class="pu">'+esc(h.unit)+'</small>':'')+'</button>';
+    btn='<button class="plus'+(h.inc>999?' lg':'')+'" data-inc="'+h.id+'" aria-label="زيادة '+esc(h.t)+' '+h.inc+'"><bdi dir="ltr">+'+fmtN(h.inc)+'</bdi>'+(h.unit?'<small class="pu">'+esc(h.unit)+'</small>':'')+'</button>';
   } else if(h.k==='bool'){
     sub=h.subFn?h.subFn(P()):'';fill=v?1:0;
     btn='<button class="plus tick'+(v?' used':'')+'" data-qd="'+h.id+'"'+(v?' aria-disabled="true"':'')+' aria-label="تسجيل '+esc(h.t)+'">'+CHECK+'</button>';
